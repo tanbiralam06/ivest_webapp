@@ -1,16 +1,15 @@
 "use client"
 
 import { useState } from "react"
-import { UserPlus, UserX, RefreshCw, Shield } from "lucide-react"
+import { UserPlus, UserX, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { RoleBadge } from "@/components/common/RoleBadge"
 import { PageHeader } from "@/components/common/PageHeader"
 import { DUMMY_USERS } from "@/lib/dummy-data"
 import { User } from "@/types"
-import { formatDate } from "@/lib/utils"
 import { toast } from "sonner"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
+import { cn } from "@/lib/utils"
 
 export function UserManagementPage() {
   const currentUser = useCurrentUser()
@@ -32,7 +31,7 @@ export function UserManagementPage() {
   const inactive = users.filter((u) => !u.isActive)
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-4xl mx-auto">
       <PageHeader
         title="User Management"
         description="Manage all user accounts"
@@ -43,59 +42,96 @@ export function UserManagementPage() {
         }
       />
 
-      <section className="mb-6">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-primary mb-2">Active · {active.length}</h2>
-        <div className="space-y-2">
-          {active.map((u) => <UserRow key={u.id} user={u} onToggle={toggleActive} />)}
-        </div>
-      </section>
+      <UserTable title="Active" count={active.length} users={active} labelColor="text-primary" onToggle={toggleActive} />
 
       {inactive.length > 0 && (
-        <section>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Deactivated · {inactive.length}</h2>
-          <div className="space-y-2">
-            {inactive.map((u) => <UserRow key={u.id} user={u} onToggle={toggleActive} />)}
-          </div>
-        </section>
+        <UserTable title="Deactivated" count={inactive.length} users={inactive} labelColor="text-muted-foreground" onToggle={toggleActive} />
       )}
     </div>
   )
 }
 
-function UserRow({ user, onToggle }: { user: User; onToggle: (id: string) => void }) {
+function UserTable({
+  title, count, users, labelColor, onToggle,
+}: {
+  title: string
+  count: number
+  users: User[]
+  labelColor: string
+  onToggle: (id: string) => void
+}) {
   return (
-    <Card className={!user.isActive ? "opacity-60" : ""}>
-      <CardContent className="py-3 px-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm shrink-0">
-            {user.name[0]}
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="font-medium text-sm truncate">{user.name}</p>
-              <RoleBadge role={user.role} />
-              {!user.isActive && <span className="text-[10px] font-semibold text-destructive uppercase">Deactivated</span>}
-            </div>
-            <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-          </div>
-        </div>
-        <div className="flex gap-1 shrink-0">
-          {user.role !== "chairman" && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className={`h-7 text-xs ${user.isActive ? "text-destructive hover:text-destructive" : "text-green-600 hover:text-green-700"}`}
-              onClick={() => onToggle(user.id)}
-            >
-              {user.isActive ? (
-                <><UserX className="w-3.5 h-3.5 mr-1" />Deactivate</>
-              ) : (
-                <><RefreshCw className="w-3.5 h-3.5 mr-1" />Reactivate</>
-              )}
-            </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+    <section className="mb-8">
+      <h2 className={cn("text-xs font-semibold uppercase tracking-wider mb-3", labelColor)}>
+        {title} · {count}
+      </h2>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="bg-muted/50 border-b border-border">
+              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</th>
+              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Email</th>
+              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Role</th>
+              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
+              <th className="px-4 py-2.5" />
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((user, i) => (
+              <tr
+                key={user.id}
+                className={cn(
+                  "border-b border-border last:border-0 transition-colors hover:bg-muted/30",
+                  !user.isActive && "opacity-60"
+                )}
+              >
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-xs shrink-0">
+                      {user.name[0]}
+                    </div>
+                    <span className="font-medium">{user.name}</span>
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
+                <td className="px-4 py-3">
+                  <RoleBadge role={user.role} />
+                </td>
+                <td className="px-4 py-3">
+                  {user.isActive ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700">
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />Active
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-destructive">
+                      <span className="w-1.5 h-1.5 rounded-full bg-destructive" />Deactivated
+                    </span>
+                  )}
+                </td>
+                <td className="px-4 py-3 text-right">
+                  {user.role !== "chairman" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className={cn("h-7 text-xs", user.isActive
+                        ? "text-destructive hover:text-destructive hover:bg-destructive/10"
+                        : "text-green-600 hover:text-green-700 hover:bg-green-50"
+                      )}
+                      onClick={() => onToggle(user.id)}
+                    >
+                      {user.isActive ? (
+                        <><UserX className="w-3.5 h-3.5 mr-1" />Deactivate</>
+                      ) : (
+                        <><RefreshCw className="w-3.5 h-3.5 mr-1" />Reactivate</>
+                      )}
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
