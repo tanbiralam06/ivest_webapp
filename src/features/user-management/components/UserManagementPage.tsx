@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { UserPlus, UserX, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { RoleBadge } from "@/components/common/RoleBadge"
 import { PageHeader } from "@/components/common/PageHeader"
 import { DUMMY_USERS } from "@/lib/dummy-data"
@@ -27,8 +28,8 @@ export function UserManagementPage() {
     toast.success(user?.isActive ? `${user.name} deactivated` : `${user?.name} reactivated`)
   }
 
-  const active   = users.filter((u) => u.isActive)
-  const inactive = users.filter((u) => !u.isActive)
+  const trustees = users.filter((u) => u.role === "chairman" || u.role === "trustee")
+  const students  = users.filter((u) => u.role === "student"  || u.role === "volunteer")
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -42,16 +43,45 @@ export function UserManagementPage() {
         }
       />
 
-      <UserTable title="Active" count={active.length} users={active} labelColor="text-primary" onToggle={toggleActive} />
+      <Tabs defaultValue="trustees">
+        <TabsList className="mb-6">
+          <TabsTrigger value="trustees">
+            Trustees
+            <span className="ml-1.5 text-[11px] font-semibold text-muted-foreground">({trustees.length})</span>
+          </TabsTrigger>
+          <TabsTrigger value="students">
+            Students &amp; Volunteers
+            <span className="ml-1.5 text-[11px] font-semibold text-muted-foreground">({students.length})</span>
+          </TabsTrigger>
+        </TabsList>
 
+        <TabsContent value="trustees">
+          <UserTable users={trustees} onToggle={toggleActive} />
+        </TabsContent>
+
+        <TabsContent value="students">
+          <UserTable users={students} onToggle={toggleActive} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+function UserTable({ users, onToggle }: { users: User[]; onToggle: (id: string) => void }) {
+  const active   = users.filter((u) => u.isActive)
+  const inactive = users.filter((u) => !u.isActive)
+
+  return (
+    <div className="space-y-8">
+      <TableSection title="Active" count={active.length} users={active} labelColor="text-primary" onToggle={onToggle} />
       {inactive.length > 0 && (
-        <UserTable title="Deactivated" count={inactive.length} users={inactive} labelColor="text-muted-foreground" onToggle={toggleActive} />
+        <TableSection title="Deactivated" count={inactive.length} users={inactive} labelColor="text-muted-foreground" onToggle={onToggle} />
       )}
     </div>
   )
 }
 
-function UserTable({
+function TableSection({
   title, count, users, labelColor, onToggle,
 }: {
   title: string
@@ -61,7 +91,7 @@ function UserTable({
   onToggle: (id: string) => void
 }) {
   return (
-    <section className="mb-8">
+    <section>
       <h2 className={cn("text-xs font-semibold uppercase tracking-wider mb-3", labelColor)}>
         {title} · {count}
       </h2>
@@ -77,7 +107,7 @@ function UserTable({
             </tr>
           </thead>
           <tbody>
-            {users.map((user, i) => (
+            {users.map((user) => (
               <tr
                 key={user.id}
                 className={cn(
