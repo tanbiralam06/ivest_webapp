@@ -77,15 +77,50 @@ function UserTable({ users, onToggle }: { users: User[]; onToggle: (id: string) 
 
   return (
     <div className="space-y-8">
-      <TableSection title="Active" count={active.length} users={active} labelColor="text-primary" onToggle={onToggle} />
+      <UserSection title="Active" count={active.length} users={active} labelColor="text-primary" onToggle={onToggle} />
       {inactive.length > 0 && (
-        <TableSection title="Deactivated" count={inactive.length} users={inactive} labelColor="text-muted-foreground" onToggle={onToggle} />
+        <UserSection title="Deactivated" count={inactive.length} users={inactive} labelColor="text-muted-foreground" onToggle={onToggle} />
       )}
     </div>
   )
 }
 
-function TableSection({
+function UserActions({ user, onToggle }: { user: User; onToggle: (id: string) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="inline-flex items-center justify-center w-7 h-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+        aria-label="User actions"
+      >
+        <MoreVertical className="w-4 h-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" side="bottom">
+        <DropdownMenuItem onClick={() => toast.info(`Viewing ${user.name} (coming soon)`)}>
+          <Eye className="w-4 h-4" />View
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => toast.info(`Editing ${user.name} (coming soon)`)}>
+          <Pencil className="w-4 h-4" />Edit
+        </DropdownMenuItem>
+        {user.role !== "chairman" && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant={user.isActive ? "destructive" : "default"}
+              onClick={() => onToggle(user.id)}
+            >
+              {user.isActive
+                ? <><UserX className="w-4 h-4" />Deactivate</>
+                : <><RefreshCw className="w-4 h-4" />Reactivate</>
+              }
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function UserSection({
   title, count, users, labelColor, onToggle,
 }: {
   title: string
@@ -99,7 +134,50 @@ function TableSection({
       <h2 className={cn("text-xs font-semibold uppercase tracking-wider mb-3", labelColor)}>
         {title} · {count}
       </h2>
-      <div className="rounded-xl border border-border overflow-hidden">
+
+      {/* Mobile: card list */}
+      <div className="md:hidden space-y-2">
+        {users.map((user) => (
+          <div
+            key={user.id}
+            className={cn(
+              "rounded-xl border border-border bg-card px-4 py-3 flex items-start justify-between gap-3",
+              !user.isActive && "opacity-60"
+            )}
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm shrink-0 mt-0.5">
+                {user.name[0]}
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-medium text-sm">{user.name}</span>
+                  <RoleBadge role={user.role} />
+                </div>
+                <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  {user.phone ?? <span className="italic opacity-50">No mobile</span>}
+                </p>
+                <div className="pt-0.5">
+                  {user.isActive ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700">
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />Active
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-destructive">
+                      <span className="w-1.5 h-1.5 rounded-full bg-destructive" />Deactivated
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <UserActions user={user} onToggle={onToggle} />
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop: full table */}
+      <div className="hidden md:block rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-muted/50 border-b border-border">
@@ -129,11 +207,9 @@ function TableSection({
                   </div>
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
-                <td className="px-4 py-3">
-                  <RoleBadge role={user.role} />
-                </td>
+                <td className="px-4 py-3"><RoleBadge role={user.role} /></td>
                 <td className="px-4 py-3 text-muted-foreground">
-                  {user.phone ?? <span className="italic text-muted-foreground/50">—</span>}
+                  {user.phone ?? <span className="italic opacity-50">—</span>}
                 </td>
                 <td className="px-4 py-3">
                   {user.isActive ? (
@@ -147,38 +223,7 @@ function TableSection({
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      className="inline-flex items-center justify-center w-7 h-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-                      aria-label="User actions"
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" side="bottom">
-                      <DropdownMenuItem onClick={() => toast.info(`Viewing ${user.name} (coming soon)`)}>
-                        <Eye className="w-4 h-4" />
-                        View
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => toast.info(`Editing ${user.name} (coming soon)`)}>
-                        <Pencil className="w-4 h-4" />
-                        Edit
-                      </DropdownMenuItem>
-                      {user.role !== "chairman" && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant={user.isActive ? "destructive" : "default"}
-                            onClick={() => onToggle(user.id)}
-                          >
-                            {user.isActive
-                              ? <><UserX className="w-4 h-4" />Deactivate</>
-                              : <><RefreshCw className="w-4 h-4" />Reactivate</>
-                            }
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <UserActions user={user} onToggle={onToggle} />
                 </td>
               </tr>
             ))}
