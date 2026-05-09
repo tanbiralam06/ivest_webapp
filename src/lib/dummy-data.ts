@@ -1,14 +1,14 @@
 import { User, Thread, Post, Meeting, Decision, StayRecord, Announcement } from "@/types"
 
 export const DUMMY_USERS: User[] = [
-  { id: "u1", name: "Dr. Rashid Akhtar", email: "chairman@ivest.com", role: "chairman", isActive: true, createdAt: "2024-01-01T00:00:00Z" },
-  { id: "u2", name: "Arifa Begum", email: "arifa@ivest.com", role: "trustee", isActive: true, createdAt: "2024-01-05T00:00:00Z" },
-  { id: "u3", name: "Nasir Hossain", email: "nasir@ivest.com", role: "trustee", isActive: true, createdAt: "2024-01-10T00:00:00Z" },
-  { id: "u4", name: "Tahmina Khatun", email: "tahmina@ivest.com", role: "trustee", isActive: true, createdAt: "2024-02-01T00:00:00Z" },
-  { id: "u5", name: "Imran Sheikh", email: "imran@ivest.com", role: "volunteer", isActive: true, createdAt: "2024-03-01T00:00:00Z" },
-  { id: "u6", name: "Sumaiya Rahman", email: "sumaiya@ivest.com", role: "student", isActive: true, createdAt: "2024-03-15T00:00:00Z" },
-  { id: "u7", name: "Farhan Ahmed", email: "farhan@ivest.com", role: "student", isActive: true, createdAt: "2024-04-01T00:00:00Z" },
-  { id: "u8", name: "Nusrat Jahan", email: "nusrat@ivest.com", role: "student", isActive: false, createdAt: "2024-02-20T00:00:00Z" },
+  { id: "u1", name: "Dr. Rashid Akhtar", email: "chairman@ivest.com", phone: "+44 7700 900001", role: "chairman",  isActive: true,  createdAt: "2024-01-01T00:00:00Z" },
+  { id: "u2", name: "Arifa Begum",        email: "arifa@ivest.com",    phone: "+44 7700 900002", role: "trustee",   isActive: true,  createdAt: "2024-01-05T00:00:00Z" },
+  { id: "u3", name: "Nasir Hossain",      email: "nasir@ivest.com",    phone: "+44 7700 900003", role: "trustee",   isActive: true,  createdAt: "2024-01-10T00:00:00Z" },
+  { id: "u4", name: "Tahmina Khatun",     email: "tahmina@ivest.com",  phone: "+44 7700 900004", role: "trustee",   isActive: true,  createdAt: "2024-02-01T00:00:00Z" },
+  { id: "u5", name: "Imran Sheikh",       email: "imran@ivest.com",    phone: "+44 7700 900005", role: "volunteer", isActive: true,  createdAt: "2024-03-01T00:00:00Z" },
+  { id: "u6", name: "Sumaiya Rahman",     email: "sumaiya@ivest.com",  phone: "+44 7700 900006", role: "student",   isActive: true,  createdAt: "2024-03-15T00:00:00Z" },
+  { id: "u7", name: "Farhan Ahmed",       email: "farhan@ivest.com",   phone: "+44 7700 900007", role: "student",   isActive: true,  createdAt: "2024-04-01T00:00:00Z" },
+  { id: "u8", name: "Nusrat Jahan",       email: "nusrat@ivest.com",   phone: null,              role: "student",   isActive: false, createdAt: "2024-02-20T00:00:00Z" },
 ]
 
 export const DUMMY_CREDENTIALS: Record<string, string> = {

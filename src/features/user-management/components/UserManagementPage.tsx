@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { UserPlus, UserX, RefreshCw, MoreHorizontal, Eye, Pencil } from "lucide-react"
+import { UserPlus, UserX, RefreshCw, MoreVertical, Eye, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
@@ -106,6 +106,7 @@ function TableSection({
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Email</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Role</th>
+              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Mobile</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Action</th>
             </tr>
@@ -131,6 +132,9 @@ function TableSection({
                 <td className="px-4 py-3">
                   <RoleBadge role={user.role} />
                 </td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {user.phone ?? <span className="italic text-muted-foreground/50">—</span>}
+                </td>
                 <td className="px-4 py-3">
                   {user.isActive ? (
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700">
@@ -148,7 +152,7 @@ function TableSection({
                       className="inline-flex items-center justify-center w-7 h-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
                       aria-label="User actions"
                     >
-                      <MoreHorizontal className="w-4 h-4" />
+                      <MoreVertical className="w-4 h-4" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" side="bottom">
                       <DropdownMenuItem onClick={() => toast.info(`Viewing ${user.name} (coming soon)`)}>
