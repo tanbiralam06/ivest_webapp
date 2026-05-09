@@ -1,9 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { UserPlus, UserX, RefreshCw } from "lucide-react"
+import { UserPlus, UserX, RefreshCw, MoreHorizontal, Eye, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
+  DropdownMenuItem, DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu"
 import { RoleBadge } from "@/components/common/RoleBadge"
 import { PageHeader } from "@/components/common/PageHeader"
 import { DUMMY_USERS } from "@/lib/dummy-data"
@@ -103,7 +107,7 @@ function TableSection({
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Email</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Role</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
-              <th className="px-4 py-2.5" />
+              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -138,24 +142,39 @@ function TableSection({
                     </span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-right">
-                  {user.role !== "chairman" && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className={cn("h-7 text-xs", user.isActive
-                        ? "text-destructive hover:text-destructive hover:bg-destructive/10"
-                        : "text-green-600 hover:text-green-700 hover:bg-green-50"
-                      )}
-                      onClick={() => onToggle(user.id)}
+                <td className="px-4 py-3">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      className="inline-flex items-center justify-center w-7 h-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                      aria-label="User actions"
                     >
-                      {user.isActive ? (
-                        <><UserX className="w-3.5 h-3.5 mr-1" />Deactivate</>
-                      ) : (
-                        <><RefreshCw className="w-3.5 h-3.5 mr-1" />Reactivate</>
+                      <MoreHorizontal className="w-4 h-4" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" side="bottom">
+                      <DropdownMenuItem onClick={() => toast.info(`Viewing ${user.name} (coming soon)`)}>
+                        <Eye className="w-4 h-4" />
+                        View
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => toast.info(`Editing ${user.name} (coming soon)`)}>
+                        <Pencil className="w-4 h-4" />
+                        Edit
+                      </DropdownMenuItem>
+                      {user.role !== "chairman" && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant={user.isActive ? "destructive" : "default"}
+                            onClick={() => onToggle(user.id)}
+                          >
+                            {user.isActive
+                              ? <><UserX className="w-4 h-4" />Deactivate</>
+                              : <><RefreshCw className="w-4 h-4" />Reactivate</>
+                            }
+                          </DropdownMenuItem>
+                        </>
                       )}
-                    </Button>
-                  )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </td>
               </tr>
             ))}
