@@ -59,7 +59,7 @@ export function ThreadListPage() {
 
 function ThreadRow({ thread }: { thread: Thread }) {
   return (
-    <Link href={`/discussions/${thread.id}`}>
+    <Link href={`/discussions/${thread.id}`} className="block">
       <Card className="hover:shadow-sm hover:border-primary/30 transition-all cursor-pointer">
         <CardContent className="py-3 px-4">
           <div className="flex items-start justify-between gap-3">

@@ -54,7 +54,7 @@ export function MeetingListPage() {
 
 function MeetingRow({ meeting }: { meeting: Meeting }) {
   return (
-    <Link href={`/meetings/${meeting.id}`}>
+    <Link href={`/meetings/${meeting.id}`} className="block">
       <Card className="hover:shadow-sm hover:border-primary/30 transition-all cursor-pointer">
         <CardContent className="py-3 px-4">
           <div className="flex items-start justify-between gap-3">
