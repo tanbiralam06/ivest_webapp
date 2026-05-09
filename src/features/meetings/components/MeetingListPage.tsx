@@ -34,7 +34,7 @@ export function MeetingListPage() {
         {upcoming.length === 0 ? (
           <EmptyState icon={CalendarDays} title="No upcoming meetings" />
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {upcoming.map((m) => <MeetingRow key={m.id} meeting={m} />)}
           </div>
         )}
@@ -44,7 +44,7 @@ export function MeetingListPage() {
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
           Past · {past.length}
         </h2>
-        <div className="space-y-2">
+        <div className="space-y-3">
           {past.map((m) => <MeetingRow key={m.id} meeting={m} />)}
         </div>
       </section>
