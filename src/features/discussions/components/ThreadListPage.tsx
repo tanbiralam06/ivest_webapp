@@ -1,22 +1,44 @@
 "use client"
 
+import { useState } from "react"
+import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { MessageSquare, Plus, Lock } from "lucide-react"
-import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Card, CardContent } from "@/components/ui/card"
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { RelativeTime } from "@/components/common/RelativeTime"
 import { PageHeader } from "@/components/common/PageHeader"
 import { EmptyState } from "@/components/common/EmptyState"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useThreads, type ApiThread } from "../api"
-import { cn } from "@/lib/utils"
+import { useThreads, useCreateThread, type ApiThread } from "../api"
+import { toast } from "sonner"
 
 export function ThreadListPage() {
+  const router = useRouter()
   const { data, isLoading } = useThreads()
+  const createThread = useCreateThread()
+  const [open, setOpen] = useState(false)
+  const [title, setTitle] = useState("")
+
   const threads = data?.data ?? []
-  const open = threads.filter((t) => t.status === "open")
+  const openThreads = threads.filter((t) => t.status === "open")
   const closed = threads.filter((t) => t.status === "closed")
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault()
+    if (!title.trim()) return
+    const thread = await createThread.mutateAsync(title.trim())
+    toast.success("Thread created")
+    setTitle("")
+    setOpen(false)
+    router.push(`/discussions/${thread.id}`)
+  }
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -24,11 +46,38 @@ export function ThreadListPage() {
         title="Discussions"
         description="Threaded conversations among trustees"
         action={
-          <Link href="/discussions" className={cn(buttonVariants({ size: "sm" }))}>
+          <Button size="sm" onClick={() => setOpen(true)}>
             <Plus className="w-3.5 h-3.5 mr-1" />New Thread
-          </Link>
+          </Button>
         }
       />
+
+      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setTitle("") }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Start a new thread</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreate} className="space-y-4 pt-1">
+            <div className="space-y-2">
+              <Label htmlFor="thread-title">Title <span className="text-destructive">*</span></Label>
+              <Input
+                id="thread-title"
+                placeholder="What would you like to discuss?"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                autoFocus
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={createThread.isPending}>
+                {createThread.isPending ? "Creating…" : "Create thread"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {isLoading ? (
         <div className="space-y-2">
@@ -38,13 +87,13 @@ export function ThreadListPage() {
         <>
           <section className="mb-6">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-primary mb-2">
-              Open · {open.length}
+              Open · {openThreads.length}
             </h2>
-            {open.length === 0 ? (
+            {openThreads.length === 0 ? (
               <EmptyState icon={MessageSquare} title="No open threads" description="Start a new discussion thread." />
             ) : (
               <div className="space-y-2">
-                {open.map((t) => <ThreadRow key={t.id} thread={t} />)}
+                {openThreads.map((t) => <ThreadRow key={t.id} thread={t} />)}
               </div>
             )}
           </section>

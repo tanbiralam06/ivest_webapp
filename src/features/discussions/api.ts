@@ -37,14 +37,15 @@ export function useThreads(status?: "open" | "closed") {
   const qs = status ? `?status=${status}` : ""
   return useQuery({
     queryKey: ["threads", status],
-    queryFn: () => apiFetch<ThreadsResponse>(`/api/v1/discussions${qs}`),
+    queryFn: () => apiFetch<ThreadsResponse>(`/api/v1/discussions/threads${qs}`),
   })
 }
 
 export function useThread(id: string) {
   return useQuery({
     queryKey: ["thread", id],
-    queryFn: () => apiFetch<ApiThread>(`/api/v1/discussions/${id}`),
+    queryFn: () => apiFetch<{ thread: ApiThread }>(`/api/v1/discussions/threads/${id}`),
+    select: (res) => res.thread,
     enabled: !!id,
   })
 }
@@ -52,7 +53,7 @@ export function useThread(id: string) {
 export function usePosts(threadId: string) {
   return useQuery({
     queryKey: ["posts", threadId],
-    queryFn: () => apiFetch<PostsResponse>(`/api/v1/discussions/${threadId}/posts`),
+    queryFn: () => apiFetch<PostsResponse>(`/api/v1/discussions/threads/${threadId}/posts`),
     enabled: !!threadId,
   })
 }
@@ -61,10 +62,10 @@ export function useCreateThread() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (title: string) =>
-      apiFetch<ApiThread>("/api/v1/discussions", {
+      apiFetch<{ thread: ApiThread }>("/api/v1/discussions/threads", {
         method: "POST",
         body: JSON.stringify({ title }),
-      }),
+      }).then((res) => res.thread),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["threads"] }),
   })
 }
@@ -73,10 +74,10 @@ export function useCreatePost(threadId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: string) =>
-      apiFetch<ApiPost>(`/api/v1/discussions/${threadId}/posts`, {
+      apiFetch<{ post: ApiPost }>(`/api/v1/discussions/threads/${threadId}/posts`, {
         method: "POST",
         body: JSON.stringify({ body }),
-      }),
+      }).then((res) => res.post),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["posts", threadId] })
       qc.invalidateQueries({ queryKey: ["threads"] })
@@ -88,10 +89,10 @@ export function useCloseThread(threadId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (conclusion?: string) =>
-      apiFetch<ApiThread>(`/api/v1/discussions/${threadId}/close`, {
-        method: "PATCH",
+      apiFetch<{ thread: ApiThread }>(`/api/v1/discussions/threads/${threadId}/close`, {
+        method: "POST",
         body: JSON.stringify({ conclusion }),
-      }),
+      }).then((res) => res.thread),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["thread", threadId] })
       qc.invalidateQueries({ queryKey: ["threads"] })
