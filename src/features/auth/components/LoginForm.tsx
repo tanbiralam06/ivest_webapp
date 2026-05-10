@@ -74,14 +74,6 @@ export function LoginForm() {
             {loading ? "Signing in…" : "Sign in"}
           </Button>
         </form>
-        <div className="mt-4 rounded-md bg-muted p-3 text-xs text-muted-foreground space-y-1">
-          <p className="font-medium text-foreground/70">Demo accounts</p>
-          <p>chairman@ivest.com — Chairman</p>
-          <p>arifa@ivest.com — Trustee</p>
-          <p>imran@ivest.com — Volunteer</p>
-          <p>sumaiya@ivest.com — Student</p>
-          <p className="text-foreground/50">All passwords: <span className="font-mono">password</span></p>
-        </div>
       </CardContent>
     </Card>
   )
