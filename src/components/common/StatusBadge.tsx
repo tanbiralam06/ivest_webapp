@@ -12,8 +12,9 @@ const config: Record<Status, { label: string; className: string }> = {
   published:   { label: "Published",   className: "bg-green-100 text-green-700" },
 }
 
-export function StatusBadge({ status }: { status: Status }) {
-  const { label, className } = config[status]
+export function StatusBadge({ status }: { status: Status | string }) {
+  const item = config[status as Status] || { label: status, className: "bg-neutral-100 text-neutral-500" }
+  const { label, className } = item
   return (
     <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide", className)}>
       {label}
