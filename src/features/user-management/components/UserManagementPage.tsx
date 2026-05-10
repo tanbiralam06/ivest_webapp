@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import {
   UserPlus, UserX, RefreshCw, MoreVertical, Eye,
   Phone, MapPin, Briefcase, BadgeCheck, Mail, Pencil, X,
@@ -355,6 +356,7 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export function UserManagementPage() {
+  const router = useRouter()
   const currentUser = useCurrentUser()
   const { data, isLoading } = useUsers()
   const deactivate = useDeactivateUser()
@@ -396,7 +398,7 @@ export function UserManagementPage() {
               <UserPlus className="w-3.5 h-3.5 mr-1" />Add Trustee
             </Button>
           ) : (
-            <Button size="sm" onClick={() => toast.info("Add student form coming soon")}>
+            <Button size="sm" onClick={() => router.push("/users/add-student")}>
               <UserPlus className="w-3.5 h-3.5 mr-1" />Add Student
             </Button>
           )
