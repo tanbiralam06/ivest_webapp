@@ -8,6 +8,11 @@ export interface ApiUser {
   email: string
   role: Role
   isActive: boolean
+  designation: string | null
+  profession: string | null
+  address: string | null
+  contactNumber: string | null
+  whatsappNumber: string | null
   createdAt: string
   updatedAt?: string
 }
@@ -16,6 +21,18 @@ export interface UsersResponse {
   data: ApiUser[]
   limit: number
   offset: number
+}
+
+export interface CreateUserPayload {
+  name: string
+  email: string
+  password: string
+  role: "trustee" | "volunteer" | "student"
+  designation?: string
+  profession?: string
+  address?: string
+  contactNumber?: string
+  whatsappNumber?: string
 }
 
 export function useUsers() {
@@ -28,11 +45,11 @@ export function useUsers() {
 export function useCreateUser() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: { name: string; email: string; password: string; role: "trustee" | "volunteer" | "student" }) =>
-      apiFetch<ApiUser>("/api/v1/users", {
+    mutationFn: (data: CreateUserPayload) =>
+      apiFetch<{ user: ApiUser }>("/api/v1/users", {
         method: "POST",
         body: JSON.stringify(data),
-      }),
+      }).then((res) => res.user),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
   })
 }
@@ -41,7 +58,7 @@ export function useDeactivateUser() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) =>
-      apiFetch(`/api/v1/users/${id}/deactivate`, { method: "PATCH" }),
+      apiFetch(`/api/v1/users/${id}/deactivate`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
   })
 }
@@ -50,7 +67,7 @@ export function useReactivateUser() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) =>
-      apiFetch(`/api/v1/users/${id}/reactivate`, { method: "PATCH" }),
+      apiFetch(`/api/v1/users/${id}/reactivate`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
   })
 }
