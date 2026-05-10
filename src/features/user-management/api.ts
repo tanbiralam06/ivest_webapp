@@ -71,3 +71,26 @@ export function useReactivateUser() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
   })
 }
+
+export interface UpdateUserPayload {
+  name?: string
+  email?: string
+  role?: "trustee" | "volunteer" | "student"
+  designation?: string
+  profession?: string
+  address?: string
+  contactNumber?: string
+  whatsappNumber?: string
+}
+
+export function useUpdateUser() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateUserPayload }) =>
+      apiFetch<{ user: ApiUser }>(`/api/v1/users/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }).then((res) => res.user),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
+  })
+}

@@ -1,7 +1,10 @@
-﻿"use client"
+"use client"
 
 import { useState } from "react"
-import { UserPlus, UserX, RefreshCw, MoreVertical, Eye, Phone, MapPin, Briefcase, BadgeCheck } from "lucide-react"
+import {
+  UserPlus, UserX, RefreshCw, MoreVertical, Eye,
+  Phone, MapPin, Briefcase, BadgeCheck, Mail, Pencil, X,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -17,10 +20,15 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { RoleBadge } from "@/components/common/RoleBadge"
 import { PageHeader } from "@/components/common/PageHeader"
-import { useUsers, useCreateUser, useDeactivateUser, useReactivateUser, type ApiUser, type CreateUserPayload } from "../api"
+import {
+  useUsers, useCreateUser, useUpdateUser, useDeactivateUser, useReactivateUser,
+  type ApiUser, type CreateUserPayload, type UpdateUserPayload,
+} from "../api"
 import { toast } from "sonner"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { cn } from "@/lib/utils"
+
+// ─── Add Trustee Dialog ───────────────────────────────────────────────────────
 
 const EMPTY_FORM: Omit<CreateUserPayload, "role"> & { confirmPassword: string } = {
   name: "", email: "", password: "", confirmPassword: "",
@@ -43,18 +51,22 @@ function AddTrusteeDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
       toast.error("Passwords do not match"); return
     }
     const { confirmPassword, ...payload } = form
-    await createUser.mutateAsync({
-      ...payload,
-      role: "trustee",
-      designation: payload.designation || undefined,
-      profession: payload.profession || undefined,
-      address: payload.address || undefined,
-      contactNumber: payload.contactNumber || undefined,
-      whatsappNumber: payload.whatsappNumber || undefined,
-    })
-    toast.success("Trustee added successfully")
-    reset()
-    onOpenChange(false)
+    try {
+      await createUser.mutateAsync({
+        ...payload,
+        role: "trustee",
+        designation: payload.designation || undefined,
+        profession: payload.profession || undefined,
+        address: payload.address || undefined,
+        contactNumber: payload.contactNumber || undefined,
+        whatsappNumber: payload.whatsappNumber || undefined,
+      })
+      toast.success("Trustee added successfully")
+      reset()
+      onOpenChange(false)
+    } catch {
+      toast.error("Failed to add trustee")
+    }
   }
 
   return (
@@ -159,12 +171,196 @@ function AddTrusteeDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   )
 }
 
+// ─── View / Edit Dialog ───────────────────────────────────────────────────────
+
+function ViewEditDialog({ user, onClose }: { user: ApiUser; onClose: () => void }) {
+  const updateUser = useUpdateUser()
+  const [editing, setEditing] = useState(false)
+  const [form, setForm] = useState<UpdateUserPayload>({
+    name: user.name,
+    email: user.email,
+    designation: user.designation ?? "",
+    profession: user.profession ?? "",
+    address: user.address ?? "",
+    contactNumber: user.contactNumber ?? "",
+    whatsappNumber: user.whatsappNumber ?? "",
+  })
+
+  function field<K extends keyof UpdateUserPayload>(key: K, val: string) {
+    setForm((p) => ({ ...p, [key]: val }))
+  }
+
+  async function handleSave() {
+    try {
+      await updateUser.mutateAsync({
+        id: user.id,
+        data: {
+          name: form.name || undefined,
+          email: form.email || undefined,
+          designation: form.designation || undefined,
+          profession: form.profession || undefined,
+          address: form.address || undefined,
+          contactNumber: form.contactNumber || undefined,
+          whatsappNumber: form.whatsappNumber || undefined,
+        },
+      })
+      toast.success("Profile updated")
+      setEditing(false)
+    } catch {
+      toast.error("Failed to update profile")
+    }
+  }
+
+  const avatar = user.name[0].toUpperCase()
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <div className="flex items-center justify-between">
+            <DialogTitle>{editing ? "Edit Profile" : "User Profile"}</DialogTitle>
+            {!editing && (
+              <Button size="sm" variant="outline" className="h-7 text-xs mr-6" onClick={() => setEditing(true)}>
+                <Pencil className="w-3 h-3 mr-1" />Edit
+              </Button>
+            )}
+          </div>
+        </DialogHeader>
+
+        {!editing ? (
+          /* ── View mode ─────────────────────────────────────── */
+          <div className="space-y-5 pt-1">
+            {/* Avatar + name */}
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xl shrink-0">
+                {avatar}
+              </div>
+              <div>
+                <p className="font-semibold text-base">{user.name}</p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <RoleBadge role={user.role} />
+                  {user.isActive
+                    ? <span className="text-xs text-green-700 font-medium flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />Active</span>
+                    : <span className="text-xs text-destructive font-medium flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-destructive inline-block" />Deactivated</span>}
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t" />
+
+            {/* Info rows */}
+            <div className="space-y-3 text-sm">
+              <InfoRow icon={<Mail className="w-4 h-4" />} label="Email" value={user.email} />
+              {user.designation && <InfoRow icon={<BadgeCheck className="w-4 h-4" />} label="Designation" value={user.designation} />}
+              {user.profession && <InfoRow icon={<Briefcase className="w-4 h-4" />} label="Profession" value={user.profession} />}
+              {user.address && <InfoRow icon={<MapPin className="w-4 h-4" />} label="Address" value={user.address} />}
+              {user.contactNumber && <InfoRow icon={<Phone className="w-4 h-4" />} label="Contact" value={user.contactNumber} />}
+              {user.whatsappNumber && <InfoRow icon={<Phone className="w-4 h-4" />} label="WhatsApp" value={user.whatsappNumber} />}
+              {!user.designation && !user.profession && !user.address && !user.contactNumber && (
+                <p className="text-muted-foreground text-xs">No profile details added yet.</p>
+              )}
+            </div>
+
+            <div className="text-xs text-muted-foreground border-t pt-3">
+              Joined {new Date(user.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+            </div>
+          </div>
+        ) : (
+          /* ── Edit mode ─────────────────────────────────────── */
+          <div className="space-y-4 pt-1">
+            <div className="space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Account</p>
+              <div className="space-y-2">
+                <Label>Full name</Label>
+                <Input value={form.name} onChange={(e) => field("name", e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Email</Label>
+                <Input type="email" value={form.email} onChange={(e) => field("email", e.target.value)} />
+              </div>
+            </div>
+
+            <div className="border-t" />
+
+            <div className="space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Profile</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Designation</Label>
+                  <div className="relative">
+                    <BadgeCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input value={form.designation} onChange={(e) => field("designation", e.target.value)} className="pl-9" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Profession</Label>
+                  <div className="relative">
+                    <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input value={form.profession} onChange={(e) => field("profession", e.target.value)} className="pl-9" />
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Address</Label>
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Textarea value={form.address} onChange={(e) => field("address", e.target.value)} rows={2} className="pl-9 resize-none" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Contact number</Label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input type="tel" value={form.contactNumber} onChange={(e) => field("contactNumber", e.target.value)} className="pl-9" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>WhatsApp number</Label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input type="tel" value={form.whatsappNumber} onChange={(e) => field("whatsappNumber", e.target.value)} className="pl-9" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+                <X className="w-3.5 h-3.5 mr-1" />Cancel
+              </Button>
+              <Button onClick={handleSave} disabled={updateUser.isPending}>
+                {updateUser.isPending ? "Saving..." : "Save changes"}
+              </Button>
+            </DialogFooter>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="flex gap-3">
+      <span className="text-muted-foreground mt-0.5 shrink-0">{icon}</span>
+      <div>
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="text-sm">{value}</p>
+      </div>
+    </div>
+  )
+}
+
+// ─── Main page ────────────────────────────────────────────────────────────────
+
 export function UserManagementPage() {
   const currentUser = useCurrentUser()
   const { data, isLoading } = useUsers()
   const deactivate = useDeactivateUser()
   const reactivate = useReactivateUser()
   const [addTrusteeOpen, setAddTrusteeOpen] = useState(false)
+  const [viewUser, setViewUser] = useState<ApiUser | null>(null)
   const [activeTab, setActiveTab] = useState("trustees")
   const users = data?.data ?? []
 
@@ -207,6 +403,8 @@ export function UserManagementPage() {
         }
       />
       <AddTrusteeDialog open={addTrusteeOpen} onOpenChange={setAddTrusteeOpen} />
+      {viewUser && <ViewEditDialog user={viewUser} onClose={() => setViewUser(null)} />}
+
       {isLoading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
@@ -224,10 +422,10 @@ export function UserManagementPage() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="trustees">
-            <UserTable users={trustees} onToggle={toggleActive} busy={deactivate.isPending || reactivate.isPending} />
+            <UserTable users={trustees} onToggle={toggleActive} onView={setViewUser} busy={deactivate.isPending || reactivate.isPending} />
           </TabsContent>
           <TabsContent value="students">
-            <UserTable users={students} onToggle={toggleActive} busy={deactivate.isPending || reactivate.isPending} />
+            <UserTable users={students} onToggle={toggleActive} onView={setViewUser} busy={deactivate.isPending || reactivate.isPending} />
           </TabsContent>
         </Tabs>
       )}
@@ -235,20 +433,28 @@ export function UserManagementPage() {
   )
 }
 
-function UserTable({ users, onToggle, busy }: { users: ApiUser[]; onToggle: (u: ApiUser) => void; busy: boolean }) {
+// ─── Table / Cards ────────────────────────────────────────────────────────────
+
+function UserTable({ users, onToggle, onView, busy }: {
+  users: ApiUser[]; onToggle: (u: ApiUser) => void
+  onView: (u: ApiUser) => void; busy: boolean
+}) {
   const active   = users.filter((u) => u.isActive)
   const inactive = users.filter((u) => !u.isActive)
   return (
     <div className="space-y-8">
-      <UserSection title="Active" count={active.length} users={active} labelColor="text-primary" onToggle={onToggle} busy={busy} />
+      <UserSection title="Active" count={active.length} users={active} labelColor="text-primary" onToggle={onToggle} onView={onView} busy={busy} />
       {inactive.length > 0 && (
-        <UserSection title="Deactivated" count={inactive.length} users={inactive} labelColor="text-muted-foreground" onToggle={onToggle} busy={busy} />
+        <UserSection title="Deactivated" count={inactive.length} users={inactive} labelColor="text-muted-foreground" onToggle={onToggle} onView={onView} busy={busy} />
       )}
     </div>
   )
 }
 
-function UserActions({ user, onToggle, busy }: { user: ApiUser; onToggle: (u: ApiUser) => void; busy: boolean }) {
+function UserActions({ user, onToggle, onView, busy }: {
+  user: ApiUser; onToggle: (u: ApiUser) => void
+  onView: (u: ApiUser) => void; busy: boolean
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -258,7 +464,7 @@ function UserActions({ user, onToggle, busy }: { user: ApiUser; onToggle: (u: Ap
         <MoreVertical className="w-4 h-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="bottom">
-        <DropdownMenuItem onClick={() => toast.info(`Viewing ${user.name} (coming soon)`)}>
+        <DropdownMenuItem onClick={() => onView(user)}>
           <Eye className="w-4 h-4" />View
         </DropdownMenuItem>
         {user.role !== "chairman" && (
@@ -280,15 +486,16 @@ function UserActions({ user, onToggle, busy }: { user: ApiUser; onToggle: (u: Ap
   )
 }
 
-function UserSection({ title, count, users, labelColor, onToggle, busy }: {
+function UserSection({ title, count, users, labelColor, onToggle, onView, busy }: {
   title: string; count: number; users: ApiUser[]; labelColor: string
-  onToggle: (u: ApiUser) => void; busy: boolean
+  onToggle: (u: ApiUser) => void; onView: (u: ApiUser) => void; busy: boolean
 }) {
   return (
     <section>
       <h2 className={cn("text-xs font-semibold uppercase tracking-wider mb-3", labelColor)}>
         {title} - {count}
       </h2>
+      {/* Mobile cards */}
       <div className="md:hidden space-y-2">
         {users.map((user) => (
           <div key={user.id} className={cn(
@@ -318,10 +525,11 @@ function UserSection({ title, count, users, labelColor, onToggle, busy }: {
                 </div>
               </div>
             </div>
-            <UserActions user={user} onToggle={onToggle} busy={busy} />
+            <UserActions user={user} onToggle={onToggle} onView={onView} busy={busy} />
           </div>
         ))}
       </div>
+      {/* Desktop table */}
       <div className="hidden md:block rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead>
@@ -336,10 +544,14 @@ function UserSection({ title, count, users, labelColor, onToggle, busy }: {
           </thead>
           <tbody>
             {users.map((user) => (
-              <tr key={user.id} className={cn(
-                "border-b border-border last:border-0 transition-colors hover:bg-muted/30",
-                !user.isActive && "opacity-60"
-              )}>
+              <tr
+                key={user.id}
+                className={cn(
+                  "border-b border-border last:border-0 transition-colors hover:bg-muted/30 cursor-pointer",
+                  !user.isActive && "opacity-60"
+                )}
+                onClick={() => onView(user)}
+              >
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-xs shrink-0">
@@ -369,8 +581,8 @@ function UserSection({ title, count, users, labelColor, onToggle, busy }: {
                     ? <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700"><span className="w-1.5 h-1.5 rounded-full bg-green-500" />Active</span>
                     : <span className="inline-flex items-center gap-1 text-xs font-medium text-destructive"><span className="w-1.5 h-1.5 rounded-full bg-destructive" />Deactivated</span>}
                 </td>
-                <td className="px-4 py-3">
-                  <UserActions user={user} onToggle={onToggle} busy={busy} />
+                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                  <UserActions user={user} onToggle={onToggle} onView={onView} busy={busy} />
                 </td>
               </tr>
             ))}
