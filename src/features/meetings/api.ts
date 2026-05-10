@@ -13,6 +13,10 @@ export interface ApiMeeting {
   title: string
   scheduledAt: string
   status: "scheduled" | "in_progress" | "done"
+  meetingType: "physical" | "video_call"
+  description: string | null
+  meetingLink: string | null
+  location: string | null
   notes: string | null
   startedAt: string | null
   endedAt: string | null
@@ -45,10 +49,10 @@ export function useMeeting(id: string) {
 export function useCreateMeeting() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ title, scheduledAt }: { title: string; scheduledAt: string }) =>
+    mutationFn: (data: { title: string; scheduledAt: string; meetingType: string; description?: string; meetingLink?: string; location?: string }) =>
       apiFetch<ApiMeeting>("/api/v1/meetings", {
         method: "POST",
-        body: JSON.stringify({ title, scheduledAt }),
+        body: JSON.stringify(data),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["meetings"] }),
   })
