@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/features/auth/store"
 import { isTrusteeRole } from "@/types"
 import { TrusteeSidebar } from "@/components/layout/TrusteeSidebar"
-import { TopBar } from "@/components/layout/TopBar"
 
 export default function TrusteeLayout({ children }: { children: React.ReactNode }) {
   const user = useAuthStore((s) => s.user)
@@ -21,12 +20,9 @@ export default function TrusteeLayout({ children }: { children: React.ReactNode 
   return (
     <div className="flex h-screen overflow-hidden">
       <TrusteeSidebar />
-      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
-          {children}
-        </main>
-      </div>
+      <main className="flex-1 overflow-y-auto p-4 md:p-6 min-w-0">
+        {children}
+      </main>
     </div>
   )
 }
