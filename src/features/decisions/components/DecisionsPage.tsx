@@ -1,30 +1,27 @@
 "use client"
 
 import { useState } from "react"
-import { Search, Lock, ExternalLink } from "lucide-react"
+import { Search, Lock } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { OutcomeBadge } from "@/components/common/OutcomeBadge"
 import { PageHeader } from "@/components/common/PageHeader"
 import { formatDate } from "@/lib/utils"
-import { DUMMY_DECISIONS } from "@/lib/dummy-data"
-import { Decision } from "@/types"
+import { useDecisions, useLockDecision, type ApiDecision } from "../api"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { toast } from "sonner"
 
 export function DecisionsPage() {
   const [query, setQuery] = useState("")
   const user = useCurrentUser()
+  const { data, isLoading } = useDecisions(query || undefined)
+  const decisions = data?.data ?? []
 
-  const filtered = DUMMY_DECISIONS.filter((d) =>
-    d.title.toLowerCase().includes(query.toLowerCase()) ||
-    d.body.toLowerCase().includes(query.toLowerCase())
-  )
-
-  const fromMeeting = filtered.filter((d) => d.sourceType === "meeting")
-  const fromThread  = filtered.filter((d) => d.sourceType === "thread")
-  const direct      = filtered.filter((d) => d.sourceType === "direct")
+  const fromMeeting = decisions.filter((d) => d.sourceType === "meeting")
+  const fromThread  = decisions.filter((d) => d.sourceType === "thread")
+  const direct      = decisions.filter((d) => d.sourceType === "direct")
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -40,23 +37,33 @@ export function DecisionsPage() {
         />
       </div>
 
-      {fromMeeting.length > 0 && (
-        <DecisionGroup label="From Meetings" decisions={fromMeeting} userRole={user?.role} />
-      )}
-      {fromThread.length > 0 && (
-        <DecisionGroup label="From Threads" decisions={fromThread} userRole={user?.role} />
-      )}
-      {direct.length > 0 && (
-        <DecisionGroup label="Direct" decisions={direct} userRole={user?.role} />
-      )}
-      {filtered.length === 0 && (
-        <p className="text-sm text-muted-foreground text-center py-10">No decisions match your search.</p>
+      {isLoading ? (
+        <div className="space-y-2">
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+        </div>
+      ) : (
+        <>
+          {fromMeeting.length > 0 && (
+            <DecisionGroup label="From Meetings" decisions={fromMeeting} userRole={user?.role} />
+          )}
+          {fromThread.length > 0 && (
+            <DecisionGroup label="From Threads" decisions={fromThread} userRole={user?.role} />
+          )}
+          {direct.length > 0 && (
+            <DecisionGroup label="Direct" decisions={direct} userRole={user?.role} />
+          )}
+          {decisions.length === 0 && (
+            <p className="text-sm text-muted-foreground text-center py-10">
+              {query ? "No decisions match your search." : "No decisions recorded yet."}
+            </p>
+          )}
+        </>
       )}
     </div>
   )
 }
 
-function DecisionGroup({ label, decisions, userRole }: { label: string; decisions: Decision[]; userRole?: string }) {
+function DecisionGroup({ label, decisions, userRole }: { label: string; decisions: ApiDecision[]; userRole?: string }) {
   return (
     <section className="mb-6">
       <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">{label}</h2>
@@ -67,9 +74,19 @@ function DecisionGroup({ label, decisions, userRole }: { label: string; decision
   )
 }
 
-function DecisionCard({ decision, userRole }: { decision: Decision; userRole?: string }) {
+function DecisionCard({ decision, userRole }: { decision: ApiDecision; userRole?: string }) {
   const [expanded, setExpanded] = useState(false)
+  const lock = useLockDecision(decision.id)
   const total = decision.voteYes + decision.voteNo + decision.voteAbstain
+
+  async function handleLock() {
+    try {
+      await lock.mutateAsync()
+      toast.success("Decision locked")
+    } catch {
+      toast.error("Failed to lock decision")
+    }
+  }
 
   return (
     <Card className={decision.isLocked ? "border-green-200" : ""}>
@@ -82,16 +99,11 @@ function DecisionCard({ decision, userRole }: { decision: Decision; userRole?: s
           <OutcomeBadge outcome={decision.outcome} />
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2 flex-wrap">
           <span>{formatDate(decision.decidedAt)}</span>
-          <span>·</span>
-          {total > 0 && <span>✓{decision.voteYes} ✗{decision.voteNo} —{decision.voteAbstain}</span>}
-          {decision.meetingTitle && (
-            <span className="flex items-center gap-1 truncate"><ExternalLink className="w-3 h-3" />{decision.meetingTitle}</span>
-          )}
-          {decision.threadTitle && (
-            <span className="flex items-center gap-1 truncate"><ExternalLink className="w-3 h-3" />{decision.threadTitle}</span>
-          )}
+          {total > 0 && <><span>·</span><span>✓{decision.voteYes} ✗{decision.voteNo} —{decision.voteAbstain}</span></>}
+          {decision.meetingTitle && <span className="truncate">· {decision.meetingTitle}</span>}
+          {decision.threadTitle && <span className="truncate">· {decision.threadTitle}</span>}
         </div>
 
         {expanded && (
@@ -102,12 +114,9 @@ function DecisionCard({ decision, userRole }: { decision: Decision; userRole?: s
           <Button variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setExpanded(!expanded)}>
             {expanded ? "Show less" : "Show more"}
           </Button>
-          <Button variant="ghost" size="sm" className="h-6 text-xs px-2">
-            Create Announcement
-          </Button>
           {userRole === "chairman" && !decision.isLocked && (
             <Button variant="ghost" size="sm" className="h-6 text-xs px-2 text-green-700"
-              onClick={() => toast.success("Decision locked (demo)")}>
+              onClick={handleLock} disabled={lock.isPending}>
               <Lock className="w-3 h-3 mr-1" />Lock
             </Button>
           )}

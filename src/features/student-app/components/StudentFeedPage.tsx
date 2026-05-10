@@ -4,10 +4,10 @@ import { useState } from "react"
 import { Megaphone } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/common/EmptyState"
 import { formatDate } from "@/lib/utils"
-import { DUMMY_ANNOUNCEMENTS } from "@/lib/dummy-data"
-import { Announcement } from "@/types"
+import { useAnnouncements, type ApiAnnouncement } from "@/features/announcements/api"
 import { cn } from "@/lib/utils"
 
 const CATEGORIES = ["all", "academic", "stay", "events", "general"] as const
@@ -25,14 +25,14 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export function StudentFeedPage() {
   const [category, setCategory] = useState<CategoryFilter>("all")
-  const published = DUMMY_ANNOUNCEMENTS.filter((a) => a.status === "published")
+  const { data, isLoading } = useAnnouncements()
+  const published = (data?.data ?? []).filter((a) => a.status === "published")
   const filtered = category === "all" ? published : published.filter((a) => a.category === category)
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">Announcements</h1>
 
-      {/* Category filter */}
       <div className="flex gap-1.5 flex-wrap">
         {CATEGORIES.map((cat) => (
           <Button
@@ -47,8 +47,11 @@ export function StudentFeedPage() {
         ))}
       </div>
 
-      {/* Feed */}
-      {filtered.length === 0 ? (
+      {isLoading ? (
+        <div className="space-y-3">
+          {[1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
+        </div>
+      ) : filtered.length === 0 ? (
         <EmptyState icon={Megaphone} title="No announcements" description="Check back later for updates." />
       ) : (
         <div className="space-y-3">
@@ -59,7 +62,7 @@ export function StudentFeedPage() {
   )
 }
 
-function FeedItem({ announcement: a }: { announcement: Announcement }) {
+function FeedItem({ announcement: a }: { announcement: ApiAnnouncement }) {
   const [expanded, setExpanded] = useState(false)
   return (
     <Card>
@@ -68,7 +71,7 @@ function FeedItem({ announcement: a }: { announcement: Announcement }) {
           <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide", CATEGORY_COLORS[a.category])}>
             {CATEGORY_LABELS[a.category]}
           </span>
-          <span className="text-xs text-muted-foreground">{formatDate(a.publishedAt!)}</span>
+          {a.publishedAt && <span className="text-xs text-muted-foreground">{formatDate(a.publishedAt)}</span>}
         </div>
         <h2 className="font-semibold text-sm mb-1">{a.title}</h2>
         <p className={cn("text-sm text-muted-foreground leading-relaxed", !expanded && "line-clamp-3")}>

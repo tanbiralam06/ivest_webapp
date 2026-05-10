@@ -5,47 +5,38 @@ import { MessageSquare, CalendarDays, CheckSquare, Plus } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { StatusBadge } from "@/components/common/StatusBadge"
+
+type Status = "open" | "closed" | "scheduled" | "in_progress" | "done" | "draft" | "published"
 import { RelativeTime } from "@/components/common/RelativeTime"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
-import { DUMMY_THREADS, DUMMY_MEETINGS, DUMMY_DECISIONS } from "@/lib/dummy-data"
+import { useTrusteeSummary } from "../api"
 import { cn } from "@/lib/utils"
-
-const slices = [
-  {
-    label: "Overdue",
-    className: "text-destructive",
-    threads: [] as typeof DUMMY_THREADS,
-    meetings: [] as typeof DUMMY_MEETINGS,
-  },
-  {
-    label: "Today",
-    className: "text-amber-600",
-    threads: DUMMY_THREADS.filter((t) => t.status === "open").slice(0, 2),
-    meetings: [],
-  },
-  {
-    label: "Upcoming",
-    className: "text-primary",
-    threads: [],
-    meetings: DUMMY_MEETINGS.filter((m) => m.status === "scheduled"),
-  },
-  {
-    label: "Recently Closed",
-    className: "text-muted-foreground",
-    threads: DUMMY_THREADS.filter((t) => t.status === "closed"),
-    meetings: DUMMY_MEETINGS.filter((m) => m.status === "done").slice(0, 2),
-  },
-]
 
 export function TrusteeHomePage() {
   const user = useCurrentUser()
-  const pendingDecisions = DUMMY_DECISIONS.filter((d) => !d.isLocked)
+  const { data: summary, isLoading } = useTrusteeSummary()
+
+  if (isLoading || !summary) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-4">
+        <div className="h-6 w-48 bg-muted animate-pulse rounded" />
+        <div className="h-4 w-64 bg-muted animate-pulse rounded" />
+        <div className="space-y-2">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-16 bg-muted animate-pulse rounded-xl" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  const { openThreads, upcomingMeetings, pendingDecisions } = summary
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
         <h1 className="text-xl font-bold">Good morning, {user?.name?.split(" ")[0]} 👋</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Here's what needs your attention today.</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Here&apos;s what needs your attention today.</p>
       </div>
 
       {/* Quick Actions */}
@@ -78,36 +69,54 @@ export function TrusteeHomePage() {
         </Card>
       )}
 
-      {/* Time slices */}
-      {slices.map((slice) => {
-        const items = [
-          ...slice.threads.map((t) => ({ type: "thread" as const, item: t })),
-          ...slice.meetings.map((m) => ({ type: "meeting" as const, item: m })),
-        ]
-        return (
-          <section key={slice.label}>
-            <h2 className={`text-xs font-semibold uppercase tracking-wider mb-2 ${slice.className}`}>
-              {slice.label}
-            </h2>
-            {items.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-2">Nothing here</p>
-            ) : (
-              <div className="space-y-2">
-                {items.map(({ type, item }) => (
-                  <AgendaCard key={item.id} type={type} item={item} />
-                ))}
-              </div>
-            )}
-          </section>
-        )
-      })}
+      {/* Open Threads */}
+      {openThreads.count > 0 && (
+        <section>
+          <h2 className="text-xs font-semibold uppercase tracking-wider mb-2 text-amber-600">
+            Open Threads · {openThreads.count}
+          </h2>
+          <div className="space-y-2">
+            {openThreads.items.map((t) => (
+              <AgendaCard key={t.id} type="thread" id={t.id} title={t.title} time={t.updatedAt} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Upcoming Meetings */}
+      {upcomingMeetings.length > 0 && (
+        <section>
+          <h2 className="text-xs font-semibold uppercase tracking-wider mb-2 text-primary">
+            Upcoming Meetings
+          </h2>
+          <div className="space-y-2">
+            {upcomingMeetings.map((m) => (
+              <AgendaCard key={m.id} type="meeting" id={m.id} title={m.title} time={m.scheduledAt} status={m.status} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {openThreads.count === 0 && upcomingMeetings.length === 0 && (
+        <p className="text-sm text-muted-foreground text-center py-8">
+          All clear — no open threads or upcoming meetings.
+        </p>
+      )}
     </div>
   )
 }
 
-function AgendaCard({ type, item }: { type: "thread" | "meeting"; item: any }) {
+function AgendaCard({
+  type, id, title, time, status,
+}: {
+  type: "thread" | "meeting"
+  id: string
+  title: string
+  time: string
+  status?: Status
+}) {
   const Icon = type === "thread" ? MessageSquare : CalendarDays
-  const href = type === "thread" ? `/discussions/${item.id}` : `/meetings/${item.id}`
+  const href = type === "thread" ? `/discussions/${id}` : `/meetings/${id}`
   const label = type === "thread" ? "Open Thread" : "View Agenda"
 
   return (
@@ -118,10 +127,10 @@ function AgendaCard({ type, item }: { type: "thread" | "meeting"; item: any }) {
             <Icon className="w-3.5 h-3.5 text-muted-foreground" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-medium truncate">{item.title}</p>
+            <p className="text-sm font-medium truncate">{title}</p>
             <div className="flex items-center gap-2 mt-0.5">
-              <StatusBadge status={item.status} />
-              <RelativeTime date={item.updatedAt || item.scheduledAt} />
+              {status && <StatusBadge status={status} />}
+              <RelativeTime date={time} />
             </div>
           </div>
         </div>

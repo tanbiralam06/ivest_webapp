@@ -1,14 +1,13 @@
 "use client"
 
-import { useState } from "react"
 import { Plus, Send, FileEdit } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { PageHeader } from "@/components/common/PageHeader"
 import { formatDateTime } from "@/lib/utils"
-import { DUMMY_ANNOUNCEMENTS } from "@/lib/dummy-data"
-import { Announcement } from "@/types"
+import { useAnnouncements, usePublishAnnouncement, type ApiAnnouncement } from "../api"
 import { toast } from "sonner"
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -22,8 +21,20 @@ const CATEGORY_COLORS: Record<string, string> = {
 }
 
 export function AnnouncementsManagePage() {
-  const drafts    = DUMMY_ANNOUNCEMENTS.filter((a) => a.status === "draft")
-  const published = DUMMY_ANNOUNCEMENTS.filter((a) => a.status === "published")
+  const { data, isLoading } = useAnnouncements()
+  const publish = usePublishAnnouncement()
+  const announcements = data?.data ?? []
+  const drafts    = announcements.filter((a) => a.status === "draft")
+  const published = announcements.filter((a) => a.status === "published")
+
+  async function handlePublish(id: string) {
+    try {
+      await publish.mutateAsync(id)
+      toast.success("Announcement published")
+    } catch {
+      toast.error("Failed to publish")
+    }
+  }
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -37,26 +48,46 @@ export function AnnouncementsManagePage() {
         }
       />
 
-      {drafts.length > 0 && (
-        <section className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-600 mb-2">Drafts · {drafts.length}</h2>
-          <div className="space-y-2">
-            {drafts.map((a) => <AnnouncementCard key={a.id} announcement={a} />)}
-          </div>
-        </section>
-      )}
-
-      <section>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Published · {published.length}</h2>
+      {isLoading ? (
         <div className="space-y-2">
-          {published.map((a) => <AnnouncementCard key={a.id} announcement={a} />)}
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
         </div>
-      </section>
+      ) : (
+        <>
+          {drafts.length > 0 && (
+            <section className="mb-6">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-600 mb-2">Drafts · {drafts.length}</h2>
+              <div className="space-y-2">
+                {drafts.map((a) => (
+                  <AnnouncementCard key={a.id} announcement={a} onPublish={() => handlePublish(a.id)} publishing={publish.isPending} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Published · {published.length}</h2>
+            <div className="space-y-2">
+              {published.map((a) => (
+                <AnnouncementCard key={a.id} announcement={a} />
+              ))}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   )
 }
 
-function AnnouncementCard({ announcement: a }: { announcement: Announcement }) {
+function AnnouncementCard({
+  announcement: a,
+  onPublish,
+  publishing,
+}: {
+  announcement: ApiAnnouncement
+  onPublish?: () => void
+  publishing?: boolean
+}) {
   return (
     <Card>
       <CardContent className="py-3 px-4">
@@ -69,17 +100,17 @@ function AnnouncementCard({ announcement: a }: { announcement: Announcement }) {
             {CATEGORY_LABELS[a.category]}
           </span>
           <span className="text-xs text-muted-foreground">
-            {a.publishedAt ? formatDateTime(a.publishedAt) : `Draft by ${a.createdByName}`}
+            {a.publishedAt ? formatDateTime(a.publishedAt) : `Draft by ${a.createdByName ?? "Unknown"}`}
           </span>
         </div>
         <p className="text-sm text-muted-foreground line-clamp-2">{a.body}</p>
         <div className="flex gap-2 mt-2">
-          {a.status === "draft" && (
-            <Button size="sm" className="h-7 text-xs" onClick={() => toast.success("Published! (demo)")}>
+          {a.status === "draft" && onPublish && (
+            <Button size="sm" className="h-7 text-xs" onClick={onPublish} disabled={publishing}>
               <Send className="w-3 h-3 mr-1" />Publish
             </Button>
           )}
-          <Button size="sm" variant="ghost" className="h-7 text-xs">
+          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => toast.info("Edit form coming soon")}>
             <FileEdit className="w-3 h-3 mr-1" />Edit
           </Button>
         </div>

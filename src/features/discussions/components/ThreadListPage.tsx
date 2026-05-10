@@ -8,13 +8,15 @@ import { StatusBadge } from "@/components/common/StatusBadge"
 import { RelativeTime } from "@/components/common/RelativeTime"
 import { PageHeader } from "@/components/common/PageHeader"
 import { EmptyState } from "@/components/common/EmptyState"
-import { DUMMY_THREADS } from "@/lib/dummy-data"
-import { Thread } from "@/types"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useThreads, type ApiThread } from "../api"
 import { cn } from "@/lib/utils"
 
 export function ThreadListPage() {
-  const open = DUMMY_THREADS.filter((t) => t.status === "open")
-  const closed = DUMMY_THREADS.filter((t) => t.status === "closed")
+  const { data, isLoading } = useThreads()
+  const threads = data?.data ?? []
+  const open = threads.filter((t) => t.status === "open")
+  const closed = threads.filter((t) => t.status === "closed")
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -28,36 +30,44 @@ export function ThreadListPage() {
         }
       />
 
-      <section className="mb-6">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-primary mb-2">
-          Open · {open.length}
-        </h2>
-        {open.length === 0 ? (
-          <EmptyState icon={MessageSquare} title="No open threads" description="Start a new discussion thread." />
-        ) : (
-          <div className="space-y-2">
-            {open.map((t) => <ThreadRow key={t.id} thread={t} />)}
-          </div>
-        )}
-      </section>
+      {isLoading ? (
+        <div className="space-y-2">
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+        </div>
+      ) : (
+        <>
+          <section className="mb-6">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-primary mb-2">
+              Open · {open.length}
+            </h2>
+            {open.length === 0 ? (
+              <EmptyState icon={MessageSquare} title="No open threads" description="Start a new discussion thread." />
+            ) : (
+              <div className="space-y-2">
+                {open.map((t) => <ThreadRow key={t.id} thread={t} />)}
+              </div>
+            )}
+          </section>
 
-      <section>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-          Closed · {closed.length}
-        </h2>
-        {closed.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No closed threads yet.</p>
-        ) : (
-          <div className="space-y-2">
-            {closed.map((t) => <ThreadRow key={t.id} thread={t} />)}
-          </div>
-        )}
-      </section>
+          <section>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+              Closed · {closed.length}
+            </h2>
+            {closed.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No closed threads yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {closed.map((t) => <ThreadRow key={t.id} thread={t} />)}
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </div>
   )
 }
 
-function ThreadRow({ thread }: { thread: Thread }) {
+function ThreadRow({ thread }: { thread: ApiThread }) {
   return (
     <Link href={`/discussions/${thread.id}`} className="block">
       <Card className="hover:shadow-sm hover:border-primary/30 transition-all cursor-pointer">
@@ -69,11 +79,9 @@ function ThreadRow({ thread }: { thread: Thread }) {
                 {thread.status === "closed" && <Lock className="w-3 h-3 text-muted-foreground shrink-0" />}
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span>{thread.createdByName}</span>
+                <span>{thread.authorName ?? "Unknown"}</span>
                 <span>·</span>
-                <span>{thread.postCount} replies</span>
-                <span>·</span>
-                <RelativeTime date={thread.lastReplyAt} />
+                <RelativeTime date={thread.updatedAt} />
               </div>
               {thread.conclusion && (
                 <p className="text-xs text-muted-foreground mt-1.5 line-clamp-1 italic">

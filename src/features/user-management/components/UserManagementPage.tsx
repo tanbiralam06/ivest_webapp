@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
-import { UserPlus, UserX, RefreshCw, MoreVertical, Eye, Pencil } from "lucide-react"
+import { UserPlus, UserX, RefreshCw, MoreVertical, Eye } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
@@ -10,26 +10,34 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { RoleBadge } from "@/components/common/RoleBadge"
 import { PageHeader } from "@/components/common/PageHeader"
-import { DUMMY_USERS } from "@/lib/dummy-data"
-import { User } from "@/types"
+import { useUsers, useDeactivateUser, useReactivateUser, type ApiUser } from "../api"
 import { toast } from "sonner"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { cn } from "@/lib/utils"
 
 export function UserManagementPage() {
   const currentUser = useCurrentUser()
-  const [users, setUsers] = useState(DUMMY_USERS)
+  const { data, isLoading } = useUsers()
+  const deactivate = useDeactivateUser()
+  const reactivate = useReactivateUser()
+  const users = data?.data ?? []
 
   if (currentUser?.role !== "chairman") {
     return <p className="text-muted-foreground">Access denied. Chairman only.</p>
   }
 
-  function toggleActive(userId: string) {
-    setUsers((prev) => prev.map((u) =>
-      u.id === userId ? { ...u, isActive: !u.isActive } : u
-    ))
-    const user = users.find((u) => u.id === userId)
-    toast.success(user?.isActive ? `${user.name} deactivated` : `${user?.name} reactivated`)
+  async function toggleActive(user: ApiUser) {
+    try {
+      if (user.isActive) {
+        await deactivate.mutateAsync(user.id)
+        toast.success(`${user.name} deactivated`)
+      } else {
+        await reactivate.mutateAsync(user.id)
+        toast.success(`${user.name} reactivated`)
+      }
+    } catch {
+      toast.error("Failed to update user")
+    }
   }
 
   const trustees = users.filter((u) => u.role === "chairman" || u.role === "trustee")
@@ -47,45 +55,51 @@ export function UserManagementPage() {
         }
       />
 
-      <Tabs defaultValue="trustees">
-        <TabsList className="mb-6">
-          <TabsTrigger value="trustees">
-            Trustees
-            <span className="ml-1.5 text-[11px] font-semibold text-muted-foreground">({trustees.length})</span>
-          </TabsTrigger>
-          <TabsTrigger value="students">
-            Students &amp; Volunteers
-            <span className="ml-1.5 text-[11px] font-semibold text-muted-foreground">({students.length})</span>
-          </TabsTrigger>
-        </TabsList>
+      {isLoading ? (
+        <div className="space-y-2">
+          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
+        </div>
+      ) : (
+        <Tabs defaultValue="trustees">
+          <TabsList className="mb-6">
+            <TabsTrigger value="trustees">
+              Trustees
+              <span className="ml-1.5 text-[11px] font-semibold text-muted-foreground">({trustees.length})</span>
+            </TabsTrigger>
+            <TabsTrigger value="students">
+              Students &amp; Volunteers
+              <span className="ml-1.5 text-[11px] font-semibold text-muted-foreground">({students.length})</span>
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="trustees">
-          <UserTable users={trustees} onToggle={toggleActive} />
-        </TabsContent>
+          <TabsContent value="trustees">
+            <UserTable users={trustees} onToggle={toggleActive} busy={deactivate.isPending || reactivate.isPending} />
+          </TabsContent>
 
-        <TabsContent value="students">
-          <UserTable users={students} onToggle={toggleActive} />
-        </TabsContent>
-      </Tabs>
-    </div>
-  )
-}
-
-function UserTable({ users, onToggle }: { users: User[]; onToggle: (id: string) => void }) {
-  const active   = users.filter((u) => u.isActive)
-  const inactive = users.filter((u) => !u.isActive)
-
-  return (
-    <div className="space-y-8">
-      <UserSection title="Active" count={active.length} users={active} labelColor="text-primary" onToggle={onToggle} />
-      {inactive.length > 0 && (
-        <UserSection title="Deactivated" count={inactive.length} users={inactive} labelColor="text-muted-foreground" onToggle={onToggle} />
+          <TabsContent value="students">
+            <UserTable users={students} onToggle={toggleActive} busy={deactivate.isPending || reactivate.isPending} />
+          </TabsContent>
+        </Tabs>
       )}
     </div>
   )
 }
 
-function UserActions({ user, onToggle }: { user: User; onToggle: (id: string) => void }) {
+function UserTable({ users, onToggle, busy }: { users: ApiUser[]; onToggle: (u: ApiUser) => void; busy: boolean }) {
+  const active   = users.filter((u) => u.isActive)
+  const inactive = users.filter((u) => !u.isActive)
+
+  return (
+    <div className="space-y-8">
+      <UserSection title="Active" count={active.length} users={active} labelColor="text-primary" onToggle={onToggle} busy={busy} />
+      {inactive.length > 0 && (
+        <UserSection title="Deactivated" count={inactive.length} users={inactive} labelColor="text-muted-foreground" onToggle={onToggle} busy={busy} />
+      )}
+    </div>
+  )
+}
+
+function UserActions({ user, onToggle, busy }: { user: ApiUser; onToggle: (u: ApiUser) => void; busy: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -98,15 +112,13 @@ function UserActions({ user, onToggle }: { user: User; onToggle: (id: string) =>
         <DropdownMenuItem onClick={() => toast.info(`Viewing ${user.name} (coming soon)`)}>
           <Eye className="w-4 h-4" />View
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => toast.info(`Editing ${user.name} (coming soon)`)}>
-          <Pencil className="w-4 h-4" />Edit
-        </DropdownMenuItem>
         {user.role !== "chairman" && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant={user.isActive ? "destructive" : "default"}
-              onClick={() => onToggle(user.id)}
+              onClick={() => onToggle(user)}
+              disabled={busy}
             >
               {user.isActive
                 ? <><UserX className="w-4 h-4" />Deactivate</>
@@ -121,13 +133,14 @@ function UserActions({ user, onToggle }: { user: User; onToggle: (id: string) =>
 }
 
 function UserSection({
-  title, count, users, labelColor, onToggle,
+  title, count, users, labelColor, onToggle, busy,
 }: {
   title: string
   count: number
-  users: User[]
+  users: ApiUser[]
   labelColor: string
-  onToggle: (id: string) => void
+  onToggle: (u: ApiUser) => void
+  busy: boolean
 }) {
   return (
     <section>
@@ -155,9 +168,6 @@ function UserSection({
                   <RoleBadge role={user.role} />
                 </div>
                 <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                <p className="text-xs text-muted-foreground">
-                  {user.phone ?? <span className="italic opacity-50">No mobile</span>}
-                </p>
                 <div className="pt-0.5">
                   {user.isActive ? (
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700">
@@ -171,12 +181,12 @@ function UserSection({
                 </div>
               </div>
             </div>
-            <UserActions user={user} onToggle={onToggle} />
+            <UserActions user={user} onToggle={onToggle} busy={busy} />
           </div>
         ))}
       </div>
 
-      {/* Desktop: full table */}
+      {/* Desktop: table */}
       <div className="hidden md:block rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead>
@@ -184,7 +194,6 @@ function UserSection({
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Email</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Role</th>
-              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Mobile</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
               <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Action</th>
             </tr>
@@ -208,9 +217,6 @@ function UserSection({
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
                 <td className="px-4 py-3"><RoleBadge role={user.role} /></td>
-                <td className="px-4 py-3 text-muted-foreground">
-                  {user.phone ?? <span className="italic opacity-50">—</span>}
-                </td>
                 <td className="px-4 py-3">
                   {user.isActive ? (
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700">
@@ -223,7 +229,7 @@ function UserSection({
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <UserActions user={user} onToggle={onToggle} />
+                  <UserActions user={user} onToggle={onToggle} busy={busy} />
                 </td>
               </tr>
             ))}
