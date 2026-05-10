@@ -2,15 +2,16 @@
 
 import { useRouter } from "next/navigation"
 import { useAuthStore } from "../store"
-import { login as apiLogin } from "../api"
+import { login as apiLogin, logoutApi } from "../api"
 import { isTrusteeRole } from "@/types"
 
 export function useAuth() {
-  const { user, setUser, logout: storeLogout } = useAuthStore()
+  const { user, setUser, setTokens, logout: storeLogout } = useAuthStore()
   const router = useRouter()
 
   async function login(email: string, password: string) {
-    const loggedInUser = await apiLogin(email, password)
+    const { accessToken, refreshToken, user: loggedInUser } = await apiLogin(email, password)
+    setTokens(accessToken, refreshToken)
     setUser(loggedInUser)
     if (isTrusteeRole(loggedInUser.role)) {
       router.push("/home")
@@ -19,7 +20,8 @@ export function useAuth() {
     }
   }
 
-  function logout() {
+  async function logout() {
+    await logoutApi()
     storeLogout()
     router.push("/login")
   }
