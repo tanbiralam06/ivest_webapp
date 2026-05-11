@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import {
   User, BookOpen, GraduationCap, ChevronRight, ChevronLeft,
   Check, Phone, MapPin, Droplets, Hash, Users, Mail, Lock,
-  School, Calendar, Plus, Trash2,
+  School, Plus, Trash2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -27,21 +27,23 @@ interface AccountForm {
 interface PersonalForm {
   fatherName: string
   motherName: string
+  guardianName: string
+  guardianRelation: string
   dateOfBirth: string
   bloodGroup: string
-  nidNumber: string
+  aadharNumber: string
   mobile: string
   whatsapp: string
   personalEmail: string
-  addressVillage: string
-  addressUpazila: string
+  address: string
   addressDistrict: string
   ivestBatch: string
 }
 
 interface SubjectRow {
   subjectName: string
-  marks: string
+  totalMarks: string   // default 100, user-editable
+  marks: string        // obtained marks
   grade: string
 }
 
@@ -51,23 +53,16 @@ interface EducationForm {
   madhyamikBoard: string
   madhyamikYear: string
   madhyamikGpa: string
-  madhyamikBengaliMarks: string; madhyamikBengaliGrade: string
-  madhyamikEnglishMarks: string; madhyamikEnglishGrade: string
-  madhyamikMathMarks: string; madhyamikMathGrade: string
-  madhyamikPhysicalScienceMarks: string; madhyamikPhysicalScienceGrade: string
-  madhyamikLifeScienceMarks: string; madhyamikLifeScienceGrade: string
-  madhyamikHistoryMarks: string; madhyamikHistoryGrade: string
-  madhyamikGeographyMarks: string; madhyamikGeographyGrade: string
-  madhyamikExtraSubjects: SubjectRow[]
+  madhyamikFixedSubjects: SubjectRow[]  // 7 fixed (names locked)
+  madhyamikExtraSubjects: SubjectRow[]  // up to 1 optional extra
   // Higher Secondary
   hsSchool: string
   hsBoard: string
   hsYear: string
   hsGroup: string
   hsGpa: string
-  hsBengaliMarks: string; hsBengaliGrade: string
-  hsEnglishMarks: string; hsEnglishGrade: string
-  hsSubjects: SubjectRow[]
+  hsFixedSubjects: SubjectRow[]  // Bengali + English (names locked)
+  hsSubjects: SubjectRow[]       // dynamic other subjects
   // Graduation
   graduationStatus: string
   graduationInstitution: string
@@ -86,27 +81,26 @@ const GRAD_STATUSES = [
   { value: "completed", label: "Completed" },
   { value: "dropped", label: "Dropped" },
 ]
-const EMPTY_SUBJECT: SubjectRow = { subjectName: "", marks: "", grade: "" }
+const MADHYAMIK_FIXED = ["Bengali", "English", "Mathematics", "Physical Science", "Life Science", "History", "Geography"]
+const HS_FIXED = ["Bengali", "English"]
 
+const mkRows = (names: string[]): SubjectRow[] =>
+  names.map((n) => ({ subjectName: n, totalMarks: "100", marks: "", grade: "" }))
+
+const EMPTY_SUBJECT: SubjectRow = { subjectName: "", totalMarks: "100", marks: "", grade: "" }
 const EMPTY_ACCOUNT: AccountForm = { name: "", email: "", password: "", confirmPassword: "" }
 const EMPTY_PERSONAL: PersonalForm = {
-  fatherName: "", motherName: "", dateOfBirth: "", bloodGroup: "", nidNumber: "",
+  fatherName: "", motherName: "", guardianName: "", guardianRelation: "",
+  dateOfBirth: "", bloodGroup: "", aadharNumber: "",
   mobile: "", whatsapp: "", personalEmail: "",
-  addressVillage: "", addressUpazila: "", addressDistrict: "", ivestBatch: "",
+  address: "", addressDistrict: "", ivestBatch: "",
 }
 const EMPTY_EDUCATION: EducationForm = {
   madhyamikSchool: "", madhyamikBoard: "", madhyamikYear: "", madhyamikGpa: "",
-  madhyamikBengaliMarks: "", madhyamikBengaliGrade: "",
-  madhyamikEnglishMarks: "", madhyamikEnglishGrade: "",
-  madhyamikMathMarks: "", madhyamikMathGrade: "",
-  madhyamikPhysicalScienceMarks: "", madhyamikPhysicalScienceGrade: "",
-  madhyamikLifeScienceMarks: "", madhyamikLifeScienceGrade: "",
-  madhyamikHistoryMarks: "", madhyamikHistoryGrade: "",
-  madhyamikGeographyMarks: "", madhyamikGeographyGrade: "",
+  madhyamikFixedSubjects: mkRows(MADHYAMIK_FIXED),
   madhyamikExtraSubjects: [],
   hsSchool: "", hsBoard: "", hsYear: "", hsGroup: "", hsGpa: "",
-  hsBengaliMarks: "", hsBengaliGrade: "",
-  hsEnglishMarks: "", hsEnglishGrade: "",
+  hsFixedSubjects: mkRows(HS_FIXED),
   hsSubjects: [{ ...EMPTY_SUBJECT }],
   graduationStatus: "not_applicable",
   graduationInstitution: "", graduationDepartment: "",
@@ -118,6 +112,9 @@ const EMPTY_EDUCATION: EducationForm = {
 function num(v: string) { const n = parseFloat(v); return isNaN(n) ? null : n }
 function int(v: string) { const n = parseInt(v); return isNaN(n) ? null : n }
 function str(v: string) { return v.trim() || null }
+function sumNum(rows: SubjectRow[], key: "totalMarks" | "marks") {
+  return rows.reduce((acc, r) => acc + (parseInt(r[key]) || 0), 0)
+}
 
 // ─── Step indicator ───────────────────────────────────────────────────────────
 
@@ -160,7 +157,7 @@ function StepIndicator({ current }: { current: number }) {
   )
 }
 
-// ─── Reusable sub-components ──────────────────────────────────────────────────
+// ─── Layout helpers ───────────────────────────────────────────────────────────
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">{children}</p>
@@ -180,7 +177,7 @@ function Field({ label, icon, children }: { label: string; icon?: React.ReactNod
       <Label className="text-sm">{label}</Label>
       {icon ? (
         <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">{icon}</span>
+          <span className="absolute left-3 top-2.5 text-muted-foreground">{icon}</span>
           <div className="[&>input]:pl-9 [&>textarea]:pl-9">{children}</div>
         </div>
       ) : children}
@@ -188,33 +185,214 @@ function Field({ label, icon, children }: { label: string; icon?: React.ReactNod
   )
 }
 
-function SubjectMarksRow({
-  label, marksKey, gradeKey, values, onChange,
-}: {
-  label: string
-  marksKey: string
-  gradeKey: string
-  values: Record<string, string>
-  onChange: (k: string, v: string) => void
-}) {
+// ─── DOB Picker ───────────────────────────────────────────────────────────────
+
+const DOB_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+]
+
+function DatePickerField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  // value is YYYY-MM-DD or ""
+  const [yr, setYr] = useState(value ? value.slice(0, 4) : "")
+  const [mo, setMo] = useState(value ? value.slice(5, 7) : "")
+  const [dy, setDy] = useState(value ? value.slice(8, 10) : "")
+
+  const daysInMonth = yr && mo ? new Date(+yr, +mo, 0).getDate() : 31
+  const currentYear = new Date().getFullYear()
+
+  function fire(newYr: string, newMo: string, newDy: string) {
+    let safeDay = newDy
+    if (newYr && newMo && newDy) {
+      const dim = new Date(+newYr, +newMo, 0).getDate()
+      if (+newDy > dim) { safeDay = String(dim).padStart(2, "0"); setDy(safeDay) }
+    }
+    if (newYr && newMo && safeDay) onChange(`${newYr}-${newMo}-${safeDay}`)
+    else onChange("")
+  }
+
+  const sel = "flex h-9 w-full rounded-md border border-input bg-background px-2.5 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+
   return (
-    <div className="grid grid-cols-[1fr_80px_80px] gap-2 items-end">
-      <div className="text-sm font-medium text-muted-foreground self-center">{label}</div>
-      <div className="space-y-1">
-        <Label className="text-[10px] text-muted-foreground">Marks</Label>
-        <Input
-          type="number" min={0} max={100} placeholder="—"
-          value={values[marksKey]} onChange={(e) => onChange(marksKey, e.target.value)}
-          className="text-sm h-8"
-        />
+    <div className="flex gap-2">
+      <div className="flex-[1]">
+        <select value={dy} onChange={(e) => { setDy(e.target.value); fire(yr, mo, e.target.value) }} className={sel}>
+          <option value="">Day</option>
+          {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((n) => (
+            <option key={n} value={String(n).padStart(2, "0")}>{n}</option>
+          ))}
+        </select>
       </div>
-      <div className="space-y-1">
-        <Label className="text-[10px] text-muted-foreground">Grade</Label>
-        <Input
-          placeholder="A+"
-          value={values[gradeKey]} onChange={(e) => onChange(gradeKey, e.target.value)}
-          className="text-sm h-8"
-        />
+      <div className="flex-[2]">
+        <select value={mo} onChange={(e) => { setMo(e.target.value); fire(yr, e.target.value, dy) }} className={sel}>
+          <option value="">Month</option>
+          {DOB_MONTHS.map((name, i) => (
+            <option key={i} value={String(i + 1).padStart(2, "0")}>{name}</option>
+          ))}
+        </select>
+      </div>
+      <div className="flex-[1.5]">
+        <select value={yr} onChange={(e) => { setYr(e.target.value); fire(e.target.value, mo, dy) }} className={sel}>
+          <option value="">Year</option>
+          {Array.from({ length: currentYear - 1950 + 1 }, (_, i) => currentYear - i).map((y) => (
+            <option key={y} value={String(y)}>{y}</option>
+          ))}
+        </select>
+      </div>
+    </div>
+  )
+}
+
+// Prevents scroll wheel from changing number input values
+const NumInput = (props: React.ComponentProps<typeof Input>) => (
+  <Input {...props} onWheel={(e) => e.currentTarget.blur()} />
+)
+
+// ─── Subject Marks Table ──────────────────────────────────────────────────────
+
+function SubjectMarksTable({
+  fixedRows, dynamicRows,
+  onFixedChange, onDynamicChange, onDynamicAdd, onDynamicRemove,
+  maxDynamic, addLabel,
+  gpa, onGpaChange,
+}: {
+  fixedRows: SubjectRow[]
+  dynamicRows: SubjectRow[]
+  onFixedChange: (i: number, k: keyof SubjectRow, v: string) => void
+  onDynamicChange: (i: number, k: keyof SubjectRow, v: string) => void
+  onDynamicAdd: () => void
+  onDynamicRemove: (i: number) => void
+  maxDynamic?: number
+  addLabel: string
+  gpa: string
+  onGpaChange: (v: string) => void
+}) {
+  const allRows = [...fixedRows, ...dynamicRows]
+  const totalSum = sumNum(allRows, "totalMarks")
+  const obtainedSum = sumNum(allRows, "marks")
+  const pct = totalSum > 0 && obtainedSum > 0
+    ? ((obtainedSum / totalSum) * 100).toFixed(2) + "%"
+    : "—"
+  const canAddMore = maxDynamic == null || dynamicRows.length < maxDynamic
+
+  return (
+    <div className="rounded-lg border overflow-hidden text-sm">
+      {/* Header */}
+      <div className="grid grid-cols-[1fr_90px_90px_72px] bg-muted/60 border-b">
+        <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Subject</div>
+        <div className="px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground text-center">Total</div>
+        <div className="px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground text-center">Obtained</div>
+        <div className="px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground text-center">Grade</div>
+      </div>
+
+      {/* Fixed rows */}
+      {fixedRows.map((row, i) => (
+        <div key={i} className="grid grid-cols-[1fr_90px_90px_72px] border-b items-center">
+          <div className="px-3 py-2 font-medium text-foreground">{row.subjectName}</div>
+          <div className="px-2 py-1.5">
+            <NumInput
+              type="number" min={0} max={200}
+              value={row.totalMarks}
+              onChange={(e) => onFixedChange(i, "totalMarks", e.target.value)}
+              className="h-7 text-sm text-center px-1"
+            />
+          </div>
+          <div className="px-2 py-1.5">
+            <NumInput
+              type="number" min={0} max={200} placeholder="—"
+              value={row.marks}
+              onChange={(e) => onFixedChange(i, "marks", e.target.value)}
+              className="h-7 text-sm text-center px-1"
+            />
+          </div>
+          <div className="px-2 py-1.5">
+            <Input
+              placeholder="A+"
+              value={row.grade}
+              onChange={(e) => onFixedChange(i, "grade", e.target.value)}
+              className="h-7 text-sm text-center px-1"
+            />
+          </div>
+        </div>
+      ))}
+
+      {/* Dynamic rows */}
+      {dynamicRows.map((row, i) => (
+        <div key={i} className="grid grid-cols-[1fr_90px_90px_72px_32px] border-b items-center">
+          <div className="px-2 py-1.5">
+            <Input
+              placeholder="Subject name"
+              value={row.subjectName}
+              onChange={(e) => onDynamicChange(i, "subjectName", e.target.value)}
+              className="h-7 text-sm"
+            />
+          </div>
+          <div className="px-2 py-1.5">
+            <NumInput
+              type="number" min={0} max={200}
+              value={row.totalMarks}
+              onChange={(e) => onDynamicChange(i, "totalMarks", e.target.value)}
+              className="h-7 text-sm text-center px-1"
+            />
+          </div>
+          <div className="px-2 py-1.5">
+            <NumInput
+              type="number" min={0} max={200} placeholder="—"
+              value={row.marks}
+              onChange={(e) => onDynamicChange(i, "marks", e.target.value)}
+              className="h-7 text-sm text-center px-1"
+            />
+          </div>
+          <div className="px-2 py-1.5">
+            <Input
+              placeholder="A+"
+              value={row.grade}
+              onChange={(e) => onDynamicChange(i, "grade", e.target.value)}
+              className="h-7 text-sm text-center px-1"
+            />
+          </div>
+          <div className="pr-1">
+            <Button
+              type="button" variant="ghost" size="icon"
+              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+              onClick={() => onDynamicRemove(i)}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+        </div>
+      ))}
+
+      {/* Add row button */}
+      {canAddMore && (
+        <div className="px-3 py-2 border-b bg-muted/20">
+          <Button type="button" variant="ghost" size="sm" className="text-xs h-6 text-muted-foreground" onClick={onDynamicAdd}>
+            <Plus className="w-3 h-3 mr-1" />{addLabel}
+          </Button>
+        </div>
+      )}
+
+      {/* Totals footer */}
+      <div className="grid grid-cols-[1fr_90px_90px_72px] bg-muted/40 border-t-2">
+        <div className="px-3 py-2.5 text-xs font-bold text-foreground flex items-center gap-2">
+          Total
+          {pct !== "—" && (
+            <span className="text-[11px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
+              {pct}
+            </span>
+          )}
+        </div>
+        <div className="px-2 py-2 text-center text-sm font-semibold text-foreground">{totalSum || "—"}</div>
+        <div className="px-2 py-2 text-center text-sm font-semibold text-foreground">{obtainedSum || "—"}</div>
+        <div className="px-2 py-1.5">
+          <NumInput
+            type="number" min={0} max={5} step={0.01}
+            placeholder="GPA"
+            value={gpa}
+            onChange={(e) => onGpaChange(e.target.value)}
+            className="h-7 text-sm text-center px-1"
+          />
+        </div>
       </div>
     </div>
   )
@@ -261,8 +439,19 @@ function StepPersonal({ form, onChange }: { form: PersonalForm; onChange: (k: ke
             </Field>
           </Row>
           <Row>
-            <Field label="Date of birth" icon={<Calendar className="w-4 h-4" />}>
-              <Input type="date" value={form.dateOfBirth} onChange={(e) => onChange("dateOfBirth", e.target.value)} />
+            <Field label="Guardian name" icon={<Users className="w-4 h-4" />}>
+              <Input placeholder="Guardian's full name" value={form.guardianName} onChange={(e) => onChange("guardianName", e.target.value)} />
+            </Field>
+            <Field label="Relation">
+              <Input placeholder="e.g. Uncle, Elder brother" value={form.guardianRelation} onChange={(e) => onChange("guardianRelation", e.target.value)} />
+            </Field>
+          </Row>
+          <Row>
+            <Field label="Date of birth">
+              <DatePickerField
+                value={form.dateOfBirth}
+                onChange={(v) => onChange("dateOfBirth", v)}
+              />
             </Field>
             <Field label="Blood group" icon={<Droplets className="w-4 h-4" />}>
               <select
@@ -276,25 +465,31 @@ function StepPersonal({ form, onChange }: { form: PersonalForm; onChange: (k: ke
             </Field>
           </Row>
           <Row>
-            <Field label="NID number" icon={<Hash className="w-4 h-4" />}>
-              <Input placeholder="National ID number" value={form.nidNumber} onChange={(e) => onChange("nidNumber", e.target.value)} />
+            <Field label="Aadhar number">
+              <Input
+                placeholder="12-digit number"
+                inputMode="numeric"
+                maxLength={12}
+                pattern="\d{12}"
+                value={form.aadharNumber}
+                onChange={(e) => onChange("aadharNumber", e.target.value.replace(/\D/g, "").slice(0, 12))}
+              />
             </Field>
             <Field label="IVEST batch">
-              <Input type="number" min={1} placeholder="e.g. 12" value={form.ivestBatch} onChange={(e) => onChange("ivestBatch", e.target.value)} />
+              <NumInput type="number" min={1} placeholder="e.g. 12" value={form.ivestBatch} onChange={(e) => onChange("ivestBatch", e.target.value)} />
             </Field>
           </Row>
         </FieldGroup>
       </div>
-
       <div className="border-t pt-5">
         <SectionHeading>Contact</SectionHeading>
         <FieldGroup>
           <Row>
             <Field label="Mobile" icon={<Phone className="w-4 h-4" />}>
-              <Input type="tel" placeholder="+880 1xxx xxxxxx" value={form.mobile} onChange={(e) => onChange("mobile", e.target.value)} />
+              <Input type="tel" placeholder="+91 xxxxxxxxxx" value={form.mobile} onChange={(e) => onChange("mobile", e.target.value)} />
             </Field>
             <Field label="WhatsApp" icon={<Phone className="w-4 h-4" />}>
-              <Input type="tel" placeholder="+880 1xxx xxxxxx" value={form.whatsapp} onChange={(e) => onChange("whatsapp", e.target.value)} />
+              <Input type="tel" placeholder="+91 xxxxxxxxxx" value={form.whatsapp} onChange={(e) => onChange("whatsapp", e.target.value)} />
             </Field>
           </Row>
           <Field label="Personal email" icon={<Mail className="w-4 h-4" />}>
@@ -302,21 +497,21 @@ function StepPersonal({ form, onChange }: { form: PersonalForm; onChange: (k: ke
           </Field>
         </FieldGroup>
       </div>
-
       <div className="border-t pt-5">
         <SectionHeading>Address</SectionHeading>
         <FieldGroup>
-          <Row cols={3}>
-            <Field label="Village / Area" icon={<MapPin className="w-4 h-4" />}>
-              <Input placeholder="Village" value={form.addressVillage} onChange={(e) => onChange("addressVillage", e.target.value)} />
-            </Field>
-            <Field label="Upazila">
-              <Input placeholder="Upazila" value={form.addressUpazila} onChange={(e) => onChange("addressUpazila", e.target.value)} />
-            </Field>
-            <Field label="District">
-              <Input placeholder="District" value={form.addressDistrict} onChange={(e) => onChange("addressDistrict", e.target.value)} />
-            </Field>
-          </Row>
+          <Field label="Full address" icon={<MapPin className="w-4 h-4" />}>
+            <Textarea
+              placeholder="House no., street, village / area, block / municipality…"
+              rows={3}
+              value={form.address}
+              onChange={(e) => onChange("address", e.target.value)}
+              className="pl-9 resize-none"
+            />
+          </Field>
+          <Field label="District">
+            <Input placeholder="e.g. Murshidabad" value={form.addressDistrict} onChange={(e) => onChange("addressDistrict", e.target.value)} />
+          </Field>
         </FieldGroup>
       </div>
     </div>
@@ -325,151 +520,81 @@ function StepPersonal({ form, onChange }: { form: PersonalForm; onChange: (k: ke
 
 // ─── Step 3: Education ────────────────────────────────────────────────────────
 
-function DynamicSubjectList({
-  rows, onChange, onAdd, onRemove,
-  addLabel,
-}: {
-  rows: SubjectRow[]
-  onChange: (i: number, k: keyof SubjectRow, v: string) => void
-  onAdd: () => void
-  onRemove: (i: number) => void
-  addLabel: string
-}) {
-  return (
-    <div className="space-y-2">
-      {rows.map((row, i) => (
-        <div key={i} className="grid grid-cols-[1fr_80px_80px_32px] gap-2 items-end">
-          <div className="space-y-1">
-            {i === 0 && <Label className="text-[10px] text-muted-foreground">Subject</Label>}
-            <Input placeholder="Subject name" value={row.subjectName} onChange={(e) => onChange(i, "subjectName", e.target.value)} className="h-8 text-sm" />
-          </div>
-          <div className="space-y-1">
-            {i === 0 && <Label className="text-[10px] text-muted-foreground">Marks</Label>}
-            <Input type="number" min={0} max={100} placeholder="—" value={row.marks} onChange={(e) => onChange(i, "marks", e.target.value)} className="h-8 text-sm" />
-          </div>
-          <div className="space-y-1">
-            {i === 0 && <Label className="text-[10px] text-muted-foreground">Grade</Label>}
-            <Input placeholder="A+" value={row.grade} onChange={(e) => onChange(i, "grade", e.target.value)} className="h-8 text-sm" />
-          </div>
-          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => onRemove(i)}>
-            <Trash2 className="w-3.5 h-3.5" />
-          </Button>
-        </div>
-      ))}
-      <Button type="button" variant="outline" size="sm" className="text-xs h-7 mt-1" onClick={onAdd}>
-        <Plus className="w-3 h-3 mr-1" />{addLabel}
-      </Button>
-    </div>
-  )
-}
-
-function StepEducation({ form, onChange, onSubjectChange, onSubjectAdd, onSubjectRemove }: {
+function StepEducation({ form, onChange, onFixedChange, onDynamicChange, onDynamicAdd, onDynamicRemove }: {
   form: EducationForm
   onChange: (k: keyof EducationForm, v: string) => void
-  onSubjectChange: (list: "madhyamikExtraSubjects" | "hsSubjects", i: number, k: keyof SubjectRow, v: string) => void
-  onSubjectAdd: (list: "madhyamikExtraSubjects" | "hsSubjects") => void
-  onSubjectRemove: (list: "madhyamikExtraSubjects" | "hsSubjects", i: number) => void
+  onFixedChange: (list: "madhyamikFixedSubjects" | "hsFixedSubjects", i: number, k: keyof SubjectRow, v: string) => void
+  onDynamicChange: (list: "madhyamikExtraSubjects" | "hsSubjects", i: number, k: keyof SubjectRow, v: string) => void
+  onDynamicAdd: (list: "madhyamikExtraSubjects" | "hsSubjects") => void
+  onDynamicRemove: (list: "madhyamikExtraSubjects" | "hsSubjects", i: number) => void
 }) {
-  const f = form as unknown as Record<string, string>
-  const handleChange = (k: string, v: string) => onChange(k as keyof EducationForm, v)
-
   return (
     <div className="space-y-8">
       {/* Madhyamik */}
       <div>
-        <SectionHeading>Madhyamik (SSC)</SectionHeading>
+        <SectionHeading>Madhyamik</SectionHeading>
         <div className="space-y-4">
           <Row>
             <Field label="School" icon={<School className="w-4 h-4" />}>
               <Input placeholder="School name" value={form.madhyamikSchool} onChange={(e) => onChange("madhyamikSchool", e.target.value)} />
             </Field>
             <Field label="Board">
-              <Input placeholder="e.g. Dhaka" value={form.madhyamikBoard} onChange={(e) => onChange("madhyamikBoard", e.target.value)} />
+              <Input placeholder="e.g. WBBSE" value={form.madhyamikBoard} onChange={(e) => onChange("madhyamikBoard", e.target.value)} />
             </Field>
           </Row>
-          <Row>
-            <Field label="Passing year">
-              <Input type="number" min={1990} max={2100} placeholder="e.g. 2020" value={form.madhyamikYear} onChange={(e) => onChange("madhyamikYear", e.target.value)} />
-            </Field>
-            <Field label="GPA">
-              <Input type="number" min={0} max={5} step={0.01} placeholder="e.g. 5.00" value={form.madhyamikGpa} onChange={(e) => onChange("madhyamikGpa", e.target.value)} />
-            </Field>
-          </Row>
-          <div>
-            <Label className="text-xs font-semibold text-muted-foreground mb-2 block">Subject marks</Label>
-            <div className="space-y-1.5 rounded-lg border p-3 bg-muted/20">
-              {[
-                ["Bengali", "madhyamikBengaliMarks", "madhyamikBengaliGrade"],
-                ["English", "madhyamikEnglishMarks", "madhyamikEnglishGrade"],
-                ["Mathematics", "madhyamikMathMarks", "madhyamikMathGrade"],
-                ["Physical Science", "madhyamikPhysicalScienceMarks", "madhyamikPhysicalScienceGrade"],
-                ["Life Science", "madhyamikLifeScienceMarks", "madhyamikLifeScienceGrade"],
-                ["History", "madhyamikHistoryMarks", "madhyamikHistoryGrade"],
-                ["Geography", "madhyamikGeographyMarks", "madhyamikGeographyGrade"],
-              ].map(([label, mk, gk]) => (
-                <SubjectMarksRow key={mk} label={label} marksKey={mk} gradeKey={gk} values={f} onChange={handleChange} />
-              ))}
-            </div>
-          </div>
-          <div>
-            <Label className="text-xs font-semibold text-muted-foreground mb-2 block">Optional extra subject</Label>
-            <DynamicSubjectList
-              rows={form.madhyamikExtraSubjects}
-              onChange={(i, k, v) => onSubjectChange("madhyamikExtraSubjects", i, k, v)}
-              onAdd={() => { if (form.madhyamikExtraSubjects.length < 1) onSubjectAdd("madhyamikExtraSubjects") }}
-              onRemove={(i) => onSubjectRemove("madhyamikExtraSubjects", i)}
-              addLabel="Add extra subject"
-            />
-          </div>
+          <Field label="Passing year">
+            <NumInput type="number" min={1990} max={2100} placeholder="e.g. 2020" value={form.madhyamikYear} onChange={(e) => onChange("madhyamikYear", e.target.value)} className="max-w-[200px]" />
+          </Field>
+          <SubjectMarksTable
+            fixedRows={form.madhyamikFixedSubjects}
+            dynamicRows={form.madhyamikExtraSubjects}
+            onFixedChange={(i, k, v) => onFixedChange("madhyamikFixedSubjects", i, k, v)}
+            onDynamicChange={(i, k, v) => onDynamicChange("madhyamikExtraSubjects", i, k, v)}
+            onDynamicAdd={() => onDynamicAdd("madhyamikExtraSubjects")}
+            onDynamicRemove={(i) => onDynamicRemove("madhyamikExtraSubjects", i)}
+            maxDynamic={1}
+            addLabel="Add optional subject"
+            gpa={form.madhyamikGpa}
+            onGpaChange={(v) => onChange("madhyamikGpa", v)}
+          />
         </div>
       </div>
 
+      {/* Higher Secondary */}
       <div className="border-t pt-6">
-        <SectionHeading>Higher Secondary (HSC)</SectionHeading>
+        <SectionHeading>Higher Secondary</SectionHeading>
         <div className="space-y-4">
           <Row>
-            <Field label="College" icon={<School className="w-4 h-4" />}>
-              <Input placeholder="College name" value={form.hsSchool} onChange={(e) => onChange("hsSchool", e.target.value)} />
+            <Field label="School" icon={<School className="w-4 h-4" />}>
+              <Input placeholder="School name" value={form.hsSchool} onChange={(e) => onChange("hsSchool", e.target.value)} />
             </Field>
             <Field label="Board">
-              <Input placeholder="e.g. Dhaka" value={form.hsBoard} onChange={(e) => onChange("hsBoard", e.target.value)} />
+              <Input placeholder="e.g. WBCHSE" value={form.hsBoard} onChange={(e) => onChange("hsBoard", e.target.value)} />
             </Field>
           </Row>
-          <Row cols={3}>
+          <Row>
             <Field label="Passing year">
-              <Input type="number" min={1990} max={2100} placeholder="e.g. 2022" value={form.hsYear} onChange={(e) => onChange("hsYear", e.target.value)} />
+              <NumInput type="number" min={1990} max={2100} placeholder="e.g. 2022" value={form.hsYear} onChange={(e) => onChange("hsYear", e.target.value)} />
             </Field>
             <Field label="Group">
               <Input placeholder="e.g. Science" value={form.hsGroup} onChange={(e) => onChange("hsGroup", e.target.value)} />
             </Field>
-            <Field label="GPA">
-              <Input type="number" min={0} max={5} step={0.01} placeholder="e.g. 4.50" value={form.hsGpa} onChange={(e) => onChange("hsGpa", e.target.value)} />
-            </Field>
           </Row>
-          <div>
-            <Label className="text-xs font-semibold text-muted-foreground mb-2 block">Fixed subjects</Label>
-            <div className="space-y-1.5 rounded-lg border p-3 bg-muted/20">
-              {[
-                ["Bengali", "hsBengaliMarks", "hsBengaliGrade"],
-                ["English", "hsEnglishMarks", "hsEnglishGrade"],
-              ].map(([label, mk, gk]) => (
-                <SubjectMarksRow key={mk} label={label} marksKey={mk} gradeKey={gk} values={f} onChange={handleChange} />
-              ))}
-            </div>
-          </div>
-          <div>
-            <Label className="text-xs font-semibold text-muted-foreground mb-2 block">Other subjects</Label>
-            <DynamicSubjectList
-              rows={form.hsSubjects}
-              onChange={(i, k, v) => onSubjectChange("hsSubjects", i, k, v)}
-              onAdd={() => onSubjectAdd("hsSubjects")}
-              onRemove={(i) => onSubjectRemove("hsSubjects", i)}
-              addLabel="Add subject"
-            />
-          </div>
+          <SubjectMarksTable
+            fixedRows={form.hsFixedSubjects}
+            dynamicRows={form.hsSubjects}
+            onFixedChange={(i, k, v) => onFixedChange("hsFixedSubjects", i, k, v)}
+            onDynamicChange={(i, k, v) => onDynamicChange("hsSubjects", i, k, v)}
+            onDynamicAdd={() => onDynamicAdd("hsSubjects")}
+            onDynamicRemove={(i) => onDynamicRemove("hsSubjects", i)}
+            addLabel="Add subject"
+            gpa={form.hsGpa}
+            onGpaChange={(v) => onChange("hsGpa", v)}
+          />
         </div>
       </div>
 
+      {/* Graduation */}
       <div className="border-t pt-6">
         <SectionHeading>Graduation</SectionHeading>
         <div className="space-y-4">
@@ -505,16 +630,16 @@ function StepEducation({ form, onChange, onSubjectChange, onSubjectAdd, onSubjec
               <Row>
                 {form.graduationStatus === "ongoing" && (
                   <Field label="Current semester">
-                    <Input type="number" min={1} placeholder="e.g. 4" value={form.graduationCurrentSemester} onChange={(e) => onChange("graduationCurrentSemester", e.target.value)} />
+                    <NumInput type="number" min={1} placeholder="e.g. 4" value={form.graduationCurrentSemester} onChange={(e) => onChange("graduationCurrentSemester", e.target.value)} />
                   </Field>
                 )}
                 {form.graduationStatus === "completed" && (
                   <Field label="Passing year">
-                    <Input type="number" min={1990} max={2100} placeholder="e.g. 2024" value={form.graduationPassingYear} onChange={(e) => onChange("graduationPassingYear", e.target.value)} />
+                    <NumInput type="number" min={1990} max={2100} placeholder="e.g. 2024" value={form.graduationPassingYear} onChange={(e) => onChange("graduationPassingYear", e.target.value)} />
                   </Field>
                 )}
                 <Field label="CGPA">
-                  <Input type="number" min={0} max={4} step={0.01} placeholder="e.g. 3.75" value={form.graduationCgpa} onChange={(e) => onChange("graduationCgpa", e.target.value)} />
+                  <NumInput type="number" min={0} max={4} step={0.01} placeholder="e.g. 3.75" value={form.graduationCgpa} onChange={(e) => onChange("graduationCgpa", e.target.value)} />
                 </Field>
               </Row>
             </>
@@ -542,17 +667,24 @@ export function AddStudentPage() {
   function setPer(k: keyof PersonalForm, v: string) { setPersonal((p) => ({ ...p, [k]: v })) }
   function setEdu(k: keyof EducationForm, v: string) { setEducation((p) => ({ ...p, [k]: v })) }
 
-  function handleSubjectChange(list: "madhyamikExtraSubjects" | "hsSubjects", i: number, k: keyof SubjectRow, v: string) {
+  function handleFixedChange(list: "madhyamikFixedSubjects" | "hsFixedSubjects", i: number, k: keyof SubjectRow, v: string) {
     setEducation((p) => {
       const rows = [...p[list]]
       rows[i] = { ...rows[i], [k]: v }
       return { ...p, [list]: rows }
     })
   }
-  function handleSubjectAdd(list: "madhyamikExtraSubjects" | "hsSubjects") {
+  function handleDynamicChange(list: "madhyamikExtraSubjects" | "hsSubjects", i: number, k: keyof SubjectRow, v: string) {
+    setEducation((p) => {
+      const rows = [...p[list]]
+      rows[i] = { ...rows[i], [k]: v }
+      return { ...p, [list]: rows }
+    })
+  }
+  function handleDynamicAdd(list: "madhyamikExtraSubjects" | "hsSubjects") {
     setEducation((p) => ({ ...p, [list]: [...p[list], { ...EMPTY_SUBJECT }] }))
   }
-  function handleSubjectRemove(list: "madhyamikExtraSubjects" | "hsSubjects", i: number) {
+  function handleDynamicRemove(list: "madhyamikExtraSubjects" | "hsSubjects", i: number) {
     setEducation((p) => ({ ...p, [list]: p[list].filter((_, idx) => idx !== i) }))
   }
 
@@ -561,54 +693,48 @@ export function AddStudentPage() {
       if (!account.name.trim() || !account.email.trim() || !account.password || !account.confirmPassword) {
         toast.error("Please fill in all required fields"); return false
       }
-      if (account.password.length < 8) {
-        toast.error("Password must be at least 8 characters"); return false
-      }
-      if (account.password !== account.confirmPassword) {
-        toast.error("Passwords do not match"); return false
-      }
+      if (account.password.length < 8) { toast.error("Password must be at least 8 characters"); return false }
+      if (account.password !== account.confirmPassword) { toast.error("Passwords do not match"); return false }
     }
     return true
   }
 
-  function nextStep() {
-    if (!validateStep()) return
-    setStep((s) => s + 1)
-  }
-
   function buildProfilePayload(): UpsertProfilePayload {
     const e = education
+    const mf = e.madhyamikFixedSubjects  // [Bengali, English, Math, PhySci, LifeSci, History, Geography]
+    const hf = e.hsFixedSubjects          // [Bengali, English]
     return {
       fatherName: str(personal.fatherName),
       motherName: str(personal.motherName),
+      guardianName: str(personal.guardianName),
+      guardianRelation: str(personal.guardianRelation),
       dateOfBirth: str(personal.dateOfBirth),
-      nidNumber: str(personal.nidNumber),
+      aadharNumber: str(personal.aadharNumber),
       bloodGroup: (str(personal.bloodGroup) as UpsertProfilePayload["bloodGroup"]) ?? null,
       mobile: str(personal.mobile),
       whatsapp: str(personal.whatsapp),
       personalEmail: str(personal.personalEmail),
-      addressVillage: str(personal.addressVillage),
-      addressUpazila: str(personal.addressUpazila),
+      address: str(personal.address),
       addressDistrict: str(personal.addressDistrict),
       ivestBatch: int(personal.ivestBatch),
       madhyamikSchool: str(e.madhyamikSchool),
       madhyamikBoard: str(e.madhyamikBoard),
       madhyamikYear: int(e.madhyamikYear),
       madhyamikGpa: num(e.madhyamikGpa),
-      madhyamikBengaliMarks: int(e.madhyamikBengaliMarks),
-      madhyamikBengaliGrade: str(e.madhyamikBengaliGrade),
-      madhyamikEnglishMarks: int(e.madhyamikEnglishMarks),
-      madhyamikEnglishGrade: str(e.madhyamikEnglishGrade),
-      madhyamikMathMarks: int(e.madhyamikMathMarks),
-      madhyamikMathGrade: str(e.madhyamikMathGrade),
-      madhyamikPhysicalScienceMarks: int(e.madhyamikPhysicalScienceMarks),
-      madhyamikPhysicalScienceGrade: str(e.madhyamikPhysicalScienceGrade),
-      madhyamikLifeScienceMarks: int(e.madhyamikLifeScienceMarks),
-      madhyamikLifeScienceGrade: str(e.madhyamikLifeScienceGrade),
-      madhyamikHistoryMarks: int(e.madhyamikHistoryMarks),
-      madhyamikHistoryGrade: str(e.madhyamikHistoryGrade),
-      madhyamikGeographyMarks: int(e.madhyamikGeographyMarks),
-      madhyamikGeographyGrade: str(e.madhyamikGeographyGrade),
+      madhyamikBengaliMarks: int(mf[0]?.marks),
+      madhyamikBengaliGrade: str(mf[0]?.grade),
+      madhyamikEnglishMarks: int(mf[1]?.marks),
+      madhyamikEnglishGrade: str(mf[1]?.grade),
+      madhyamikMathMarks: int(mf[2]?.marks),
+      madhyamikMathGrade: str(mf[2]?.grade),
+      madhyamikPhysicalScienceMarks: int(mf[3]?.marks),
+      madhyamikPhysicalScienceGrade: str(mf[3]?.grade),
+      madhyamikLifeScienceMarks: int(mf[4]?.marks),
+      madhyamikLifeScienceGrade: str(mf[4]?.grade),
+      madhyamikHistoryMarks: int(mf[5]?.marks),
+      madhyamikHistoryGrade: str(mf[5]?.grade),
+      madhyamikGeographyMarks: int(mf[6]?.marks),
+      madhyamikGeographyGrade: str(mf[6]?.grade),
       madhyamikExtraSubjects: e.madhyamikExtraSubjects
         .filter((r) => r.subjectName.trim())
         .map((r) => ({ subjectName: r.subjectName, marks: int(r.marks), grade: str(r.grade) })),
@@ -617,10 +743,10 @@ export function AddStudentPage() {
       hsYear: int(e.hsYear),
       hsGroup: str(e.hsGroup),
       hsGpa: num(e.hsGpa),
-      hsBengaliMarks: int(e.hsBengaliMarks),
-      hsBengaliGrade: str(e.hsBengaliGrade),
-      hsEnglishMarks: int(e.hsEnglishMarks),
-      hsEnglishGrade: str(e.hsEnglishGrade),
+      hsBengaliMarks: int(hf[0]?.marks),
+      hsBengaliGrade: str(hf[0]?.grade),
+      hsEnglishMarks: int(hf[1]?.marks),
+      hsEnglishGrade: str(hf[1]?.grade),
       hsSubjects: e.hsSubjects
         .filter((r) => r.subjectName.trim())
         .map((r) => ({ subjectName: r.subjectName, marks: int(r.marks), grade: str(r.grade) })),
@@ -654,7 +780,6 @@ export function AddStudentPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      {/* Page header */}
       <div className="mb-6">
         <button
           onClick={() => (step > 0 ? setStep((s) => s - 1) : router.push("/users"))}
@@ -676,24 +801,19 @@ export function AddStudentPage() {
           <StepEducation
             form={education}
             onChange={setEdu}
-            onSubjectChange={handleSubjectChange}
-            onSubjectAdd={handleSubjectAdd}
-            onSubjectRemove={handleSubjectRemove}
+            onFixedChange={handleFixedChange}
+            onDynamicChange={handleDynamicChange}
+            onDynamicAdd={handleDynamicAdd}
+            onDynamicRemove={handleDynamicRemove}
           />
         )}
 
-        {/* Navigation */}
         <div className="flex items-center justify-between mt-8 pt-5 border-t">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => (step > 0 ? setStep((s) => s - 1) : router.push("/users"))}
-          >
+          <Button type="button" variant="outline" onClick={() => (step > 0 ? setStep((s) => s - 1) : router.push("/users"))}>
             <ChevronLeft className="w-4 h-4 mr-1" />{step === 0 ? "Cancel" : "Back"}
           </Button>
-
           {step < 2 ? (
-            <Button type="button" onClick={nextStep}>
+            <Button type="button" onClick={() => { if (validateStep()) setStep((s) => s + 1) }}>
               Next<ChevronRight className="w-4 h-4 ml-1" />
             </Button>
           ) : (
@@ -704,7 +824,6 @@ export function AddStudentPage() {
         </div>
       </div>
 
-      {/* Step hint */}
       <p className="text-center text-xs text-muted-foreground mt-4">
         Step {step + 1} of {STEPS.length} — {STEPS[step].label}
       </p>
