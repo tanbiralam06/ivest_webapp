@@ -6,8 +6,10 @@ export interface UpsertProfilePayload {
   // Personal
   fatherName?: string | null
   motherName?: string | null
+  guardianName?: string | null
+  guardianRelation?: string | null
   dateOfBirth?: string | null
-  nidNumber?: string | null
+  aadharNumber?: string | null
   bloodGroup?: "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-" | null
 
   // Contact
@@ -16,8 +18,7 @@ export interface UpsertProfilePayload {
   personalEmail?: string | null
 
   // Address
-  addressVillage?: string | null
-  addressUpazila?: string | null
+  address?: string | null
   addressDistrict?: string | null
 
   // IVEST
