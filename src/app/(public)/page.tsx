@@ -189,7 +189,7 @@ export default function PublicHomePage() {
             Core Objectives of the Trust
           </h2>
           <p className="text-base text-muted-foreground">
-            Guided by the noble vision of Ishwar Chandra Vidyasagar, IVEST focuses on removing financial barriers to education.
+            Guided by the noble vision of Ishwarchandra Vidyasagar, IVEST focuses on removing financial barriers to education.
           </p>
         </div>
 
@@ -211,7 +211,7 @@ export default function PublicHomePage() {
                 <span>Our Roots & Inspiration</span>
               </div>
               <h2 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-                Carrying Forward the Legacy of Shri Ishwar Chandra Vidyasagar
+                Carrying Forward the Legacy of Shri Ishwarchandra Vidyasagar
               </h2>
               <p className="text-base text-muted-foreground leading-relaxed">
                 Formed in <strong>June 2013</strong> in Kolkata by a dedicated collective of academics and working professionals, IVEST upholds the timeless ideal that quality education should be accessible to all deserving minds regardless of financial constraints.

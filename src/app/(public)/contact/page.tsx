@@ -72,7 +72,7 @@ export default function ContactPage() {
             <div className="rounded-3xl border border-border/80 bg-card overflow-hidden shadow-sm h-64">
               <iframe
                 className="w-full h-full border-0"
-                src="https://maps.google.com/maps?q=Purba%20Diganta%2C%20Santoshpur%2C%20Kolkata%2C%20West%20Bengal%20700075&t=m&z=14&output=embed&iwloc=near"
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d14745.11692591373!2d88.38955723669457!3d22.493704330837055!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a02715dda244b31%3A0xa02fe25d90583b90!2sISHWARCHANDRA%20VIDYASAGAR%20EDUCATIONAL%20AND%20SOCIAL%20TRUST!5e0!3m2!1sen!2sus!4v1785088159408!5m2!1sen!2sus"
                 title="IVEST Office Location Map"
                 loading="lazy"
               />
