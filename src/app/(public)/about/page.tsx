@@ -95,10 +95,10 @@ export default function AboutPage() {
               Formation & Core Purpose
             </h2>
             <p className="text-base text-muted-foreground leading-relaxed">
-              **Ishwarchandra Vidyasagar Educational and Social Trust (IVEST)** was formed in **June 2013** at Kolkata, West Bengal by a group of dedicated professionals from academic, scientific, and financial fields. Its Registered Office is situated at **106 Purbadiganta, Santoshpur, Kolkata – 700075, India**.
+              <strong>Ishwarchandra Vidyasagar Educational and Social Trust (IVEST) </strong>was formed in <strong>June 2013</strong> at Kolkata, West Bengal by a group of dedicated professionals from academic, scientific, and financial fields. Its Registered Office is situated at <strong>106 Purbadiganta, Santoshpur, Kolkata – 700075, India</strong>.
             </p>
             <p className="text-base text-muted-foreground leading-relaxed">
-              As the name suggests, the Trust has been established following the principles of the great educationist and social reformer of Bengal, **Shri Ishwar Chandra Vidyasagar**. The main purpose of the Trust is to establish an educational and social public charitable trust to identify and provide financial assistance to meritorious students from socially and economically backward families presently residing in West Bengal for pursuing higher studies.
+              As the name suggests, the Trust has been established following the principles of the great educationist and social reformer of Bengal, <strong>Shri Ishwar Chandra Vidyasagar</strong>. The main purpose of the Trust is to establish an educational and social public charitable trust to identify and provide financial assistance to meritorious students from socially and economically backward families presently residing in West Bengal for pursuing higher studies.
             </p>
 
             <div className="pt-4 border-t border-border/40 space-y-3">
@@ -149,7 +149,7 @@ export default function AboutPage() {
                 <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">₹10 Lakh</span>
               </h3>
               <p className="text-sm text-slate-300 leading-relaxed">
-                The initial corpus of the Trust was **Rs. 10 Lakh** received as a personal donation from **Dr. Santanu Datta**, Chairman of the Trust.
+                The initial corpus of the Trust was <strong>Rs. 10 Lakh</strong> received as a personal donation from <strong>Dr. Santanu Datta</strong>, Chairman of the Trust.
               </p>
             </div>
 
@@ -184,7 +184,7 @@ export default function AboutPage() {
             </div>
             <h3 className="text-xl font-bold text-foreground">1. Identify & Select Scholars</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              To identify and select meritorious students from socially and economically backward families/communities in West Bengal who have successfully completed their secondary (*Madhyamik*) or equivalent exams and wish to pursue higher studies in subjects of their choice.
+              To identify and select meritorious students from socially and economically backward families/communities in West Bengal who have successfully completed their secondary (Madhyamik) or equivalent exams and wish to pursue higher studies in subjects of their choice.
             </p>
           </div>
 

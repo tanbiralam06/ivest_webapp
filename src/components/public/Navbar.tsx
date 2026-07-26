@@ -1,10 +1,10 @@
-"use me"
 "use client"
 
 import { useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { GraduationCap, Menu, X, Heart, LogIn } from "lucide-react"
+import { Menu, X, Heart, LogIn } from "lucide-react"
 
 const navItems = [
   { label: "Home", href: "/" },
@@ -23,18 +23,12 @@ export function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/80 transition-all">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 h-20">
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-3 group focus:outline-none">
-          <div className="h-11 w-11 rounded-xl bg-gradient-to-tr from-primary to-blue-700 flex items-center justify-center text-white shadow-md shadow-primary/20 group-hover:scale-105 transition-transform">
-            <GraduationCap className="h-6 w-6" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-xl leading-none text-foreground tracking-tight group-hover:text-primary transition-colors">
-              IVEST
-            </span>
-            <span className="text-[11px] font-medium text-muted-foreground leading-tight tracking-wider uppercase">
-              Educational & Social Trust
-            </span>
-          </div>
+        <Link href="/" className="flex items-center group focus:outline-none">
+          <img
+            src="/Ivest-Logo.webp"
+            alt="IVEST — Ishwarchandra Vidyasagar Educational and Social Trust"
+            className="h-12 w-auto object-contain group-hover:scale-105 transition-transform"
+          />
         </Link>
 
         {/* Desktop Navigation Links */}
@@ -79,7 +73,7 @@ export function Navbar() {
         <button
           type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="md:hidden p-2 rounded.lg text-foreground hover:bg-secondary focus:outline-none"
+          className="md:hidden p-2 rounded-lg text-foreground hover:bg-secondary focus:outline-none"
           aria-label="Toggle Menu"
         >
           {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}

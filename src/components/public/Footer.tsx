@@ -1,5 +1,6 @@
 import Link from "next/link"
-import { GraduationCap, MapPin, Phone, Mail, ArrowUpRight, Heart } from "lucide-react"
+import Image from "next/image"
+import { MapPin, Phone, Mail, ArrowUpRight, Heart } from "lucide-react"
 
 export function Footer() {
   return (
@@ -11,15 +12,13 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand Info */}
           <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-white font-bold">
-                <GraduationCap className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-lg text-white leading-none">IVEST</h3>
-                <p className="text-xs text-slate-400">Ishwarchandra Vidyasagar Educational & Social Trust</p>
-              </div>
-            </div>
+            <Link href="/" className="inline-block bg-white p-2 rounded-xl border border-slate-800 shadow-sm">
+              <img
+                src="/Ivest-Logo.webp"
+                alt="IVEST Logo"
+                className="h-10 w-auto object-contain"
+              />
+            </Link>
             <p className="text-sm text-slate-400 leading-relaxed">
               A non-profit registered public charitable trust dedicated to helping meritorious students from financially weak backgrounds in West Bengal pursue higher education.
             </p>

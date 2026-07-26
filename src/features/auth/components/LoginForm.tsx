@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 import { useAuth } from "../hooks/useAuth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,47 +32,50 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-sm shadow-md">
       <CardHeader className="space-y-1">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
-            <span className="text-white font-bold text-sm">IV</span>
-          </div>
-          <span className="font-semibold text-lg tracking-tight">IVEST</span>
+        <div className="mb-2">
+          <img
+            src="/Ivest-Logo.webp"
+            alt="IVEST Logo"
+            className="h-10 w-auto object-contain"
+          />
         </div>
         <CardTitle className="text-xl">Welcome back</CardTitle>
-        <CardDescription>Sign in to your account to continue</CardDescription>
+        <CardDescription>
+          Enter your email and password to access the portal
+        </CardDescription>
       </CardHeader>
+
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <Alert className="border-destructive/50 bg-destructive/10 text-destructive text-sm p-3">
-              {error}
-            </Alert>
-          )}
-          <div className="space-y-1.5">
+          {error && <Alert variant="destructive">{error}</Alert>}
+
+          <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               type="email"
-              placeholder="your@email.com"
+              placeholder="user@ivest.ngo"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              autoFocus
+              autoComplete="email"
             />
           </div>
-          <div className="space-y-1.5">
+
+          <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
               type="password"
-              placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              autoComplete="current-password"
             />
           </div>
+
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Signing in…" : "Sign in"}
+            {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>
       </CardContent>
