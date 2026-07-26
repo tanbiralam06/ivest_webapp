@@ -7,15 +7,19 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "IVEST — Internal Management",
-  description: "IVEST trustee and student management platform",
+  title: "IVEST — Ishwarchandra Vidyasagar Educational and Social Trust",
+  description: "Non-profit registered trust helping meritorious students from financially weak backgrounds in West Bengal pursue higher education.",
   manifest: "/manifest.json",
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="h-full bg-background">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <body suppressHydrationWarning className="h-full bg-background">
         <Providers>{children}</Providers>
       </body>
     </html>

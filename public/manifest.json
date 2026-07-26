@@ -1,0 +1,16 @@
+{
+  "name": "IVEST — Ishwarchandra Vidyasagar Educational and Social Trust",
+  "short_name": "IVEST",
+  "description": "Non-profit registered trust helping meritorious students from financially weak backgrounds in West Bengal pursue higher education.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf8f4",
+  "theme_color": "#2e5cad",
+  "icons": [
+    {
+      "src": "/Ivest-Logo.webp",
+      "sizes": "192x192 512x512",
+      "type": "image/webp"
+    }
+  ]
+}
