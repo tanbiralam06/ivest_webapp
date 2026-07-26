@@ -159,23 +159,23 @@ export default function PublicHomePage() {
 
       {/* Impact Stats Banner */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-slate-900 text-white p-8 md:p-12 shadow-xl relative overflow-hidden">
+        <div className="rounded-3xl bg-gradient-to-r from-primary/10 via-emerald-500/10 to-blue-600/10 border border-primary/20 p-8 md:p-12 shadow-sm relative overflow-hidden">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center relative z-10">
             <div className="space-y-1">
-              <p className="text-3xl sm:text-4xl font-extrabold text-emerald-400">2013</p>
-              <p className="text-xs sm:text-sm text-slate-300 font-medium uppercase tracking-wider">Year Founded</p>
+              <p className="text-3xl sm:text-4xl font-extrabold text-emerald-700 dark:text-emerald-400">2013</p>
+              <p className="text-xs sm:text-sm text-muted-foreground font-bold uppercase tracking-wider">Year Founded</p>
             </div>
             <div className="space-y-1">
-              <p className="text-3xl sm:text-4xl font-extrabold text-blue-400">300+</p>
-              <p className="text-xs sm:text-sm text-slate-300 font-medium uppercase tracking-wider">Scholars Funded</p>
+              <p className="text-3xl sm:text-4xl font-extrabold text-primary">300+</p>
+              <p className="text-xs sm:text-sm text-muted-foreground font-bold uppercase tracking-wider">Scholars Funded</p>
             </div>
             <div className="space-y-1">
-              <p className="text-3xl sm:text-4xl font-extrabold text-amber-400">100%</p>
-              <p className="text-xs sm:text-sm text-slate-300 font-medium uppercase tracking-wider">Charitable Non-Profit</p>
+              <p className="text-3xl sm:text-4xl font-extrabold text-amber-600">100%</p>
+              <p className="text-xs sm:text-sm text-muted-foreground font-bold uppercase tracking-wider">Charitable Non-Profit</p>
             </div>
             <div className="space-y-1">
-              <p className="text-3xl sm:text-4xl font-extrabold text-purple-400">WB</p>
-              <p className="text-xs sm:text-sm text-slate-300 font-medium uppercase tracking-wider">Statewide Reach</p>
+              <p className="text-3xl sm:text-4xl font-extrabold text-blue-700">WB</p>
+              <p className="text-xs sm:text-sm text-muted-foreground font-bold uppercase tracking-wider">Statewide Reach</p>
             </div>
           </div>
         </div>

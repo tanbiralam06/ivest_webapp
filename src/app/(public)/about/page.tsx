@@ -132,32 +132,32 @@ export default function AboutPage() {
 
       {/* Important Section 1: Income & Trust Corpus */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-slate-900 text-white p-8 md:p-12 shadow-xl relative overflow-hidden space-y-6">
-          <div className="flex items-center gap-3 text-emerald-400 font-bold uppercase tracking-wider text-xs">
+        <div className="rounded-3xl bg-gradient-to-br from-emerald-50/90 via-blue-50/60 to-emerald-100/50 border border-emerald-200/80 p-8 md:p-12 shadow-sm relative overflow-hidden space-y-6">
+          <div className="flex items-center gap-3 text-emerald-700 dark:text-emerald-500 font-bold uppercase tracking-wider text-xs">
             <Coins className="h-5 w-5" />
             <span>Financial Transparency & Corpus</span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">
             Trust Income & Financial Model
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-2">
-            <div className="space-y-3 bg-slate-800/60 p-6 rounded-2xl border border-slate-700/60">
-              <h3 className="text-lg font-bold text-emerald-400 flex items-center gap-2">
+            <div className="space-y-3 bg-card/90 p-6 rounded-2xl border border-emerald-200/60 shadow-sm">
+              <h3 className="text-lg font-bold text-emerald-800 dark:text-emerald-400 flex items-center justify-between gap-2">
                 <span>Initial Seed Corpus</span>
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">₹10 Lakh</span>
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-600 text-white shadow-xs">₹10 Lakh</span>
               </h3>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 The initial corpus of the Trust was <strong>Rs. 10 Lakh</strong> received as a personal donation from <strong>Dr. Santanu Datta</strong>, Chairman of the Trust.
               </p>
             </div>
 
-            <div className="space-y-3 bg-slate-800/60 p-6 rounded-2xl border border-slate-700/60">
-              <h3 className="text-lg font-bold text-blue-400">
+            <div className="space-y-3 bg-card/90 p-6 rounded-2xl border border-emerald-200/60 shadow-sm">
+              <h3 className="text-lg font-bold text-primary">
                 Asset & Growth Management
               </h3>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 The trust in due course procures moveables and immoveable properties acquired from time to time by bequest, purchase, exchange, grant, subscription, settlement, donation, and contribution. All funds are strictly deployed for public charitable causes without commercial profit.
               </p>
             </div>
