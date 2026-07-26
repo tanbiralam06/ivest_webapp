@@ -1,5 +1,4 @@
 import Link from "next/link"
-import Image from "next/image"
 import { MapPin, Phone, Mail, ArrowUpRight, Heart } from "lucide-react"
 
 export function Footer() {
