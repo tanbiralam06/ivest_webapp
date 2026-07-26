@@ -166,7 +166,7 @@ export default function PublicHomePage() {
               <p className="text-xs sm:text-sm text-slate-300 font-medium uppercase tracking-wider">Year Founded</p>
             </div>
             <div className="space-y-1">
-              <p className="text-3xl sm:text-4xl font-extrabold text-blue-400">100+</p>
+              <p className="text-3xl sm:text-4xl font-extrabold text-blue-400">300+</p>
               <p className="text-xs sm:text-sm text-slate-300 font-medium uppercase tracking-wider">Scholars Funded</p>
             </div>
             <div className="space-y-1">
@@ -214,10 +214,10 @@ export default function PublicHomePage() {
                 Carrying Forward the Legacy of Shri Ishwar Chandra Vidyasagar
               </h2>
               <p className="text-base text-muted-foreground leading-relaxed">
-                Formed in **June 2013** in Kolkata by a dedicated collective of academics and working professionals, IVEST upholds the timeless ideal that quality education should be accessible to all deserving minds regardless of financial constraints.
+                Formed in <strong>June 2013</strong> in Kolkata by a dedicated collective of academics and working professionals, IVEST upholds the timeless ideal that quality education should be accessible to all deserving minds regardless of financial constraints.
               </p>
               <p className="text-base text-muted-foreground leading-relaxed">
-                We believe that no meritorious student who clears secondary school (*Madhyamik*) should be forced to abandon their dreams due to poverty. Our scholarship grants, academic stipends, and residential support ensure they reach higher education and meaningful careers.
+                We believe that no meritorious student who clears secondary school (Madhyamik) should be forced to abandon their dreams due to poverty. Our scholarship grants, academic stipends, and residential support ensure they reach higher education and meaningful careers.
               </p>
               <div className="pt-2 flex items-center gap-4">
                 <Link

@@ -59,13 +59,13 @@ export function Navbar() {
             <Heart className="h-4 w-4 fill-white/20" />
             <span>Apply for Aid</span>
           </Link>
-          <Link
+          {/* <Link
             href="/login"
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-full border border-border hover:bg-secondary transition-all"
           >
             <LogIn className="h-4 w-4 text-muted-foreground" />
             <span>Portal Login</span>
-          </Link>
+          </Link> */}
         </div>
 
         {/* Mobile menu button */}
@@ -111,14 +111,14 @@ export function Navbar() {
               <Heart className="h-4 w-4" />
               <span>Apply for Aid</span>
             </Link>
-            <Link
+            {/* <Link
               href="/login"
               onClick={() => setMobileMenuOpen(false)}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-border hover:bg-secondary font-medium text-foreground"
             >
               <LogIn className="h-4 w-4" />
               <span>Trustee / Student Login</span>
-            </Link>
+            </Link> */}
           </div>
         </div>
       )}
